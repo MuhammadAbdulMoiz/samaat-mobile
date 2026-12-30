@@ -107,11 +107,11 @@ public sealed class AndroidDeviceSource : IDeviceSource
         if (resolution is { Kind: DriverResolutionKind.Driver, Driver: { } driver, Entry: { } entry } && _audio.IsConnected(address))
         {
             using var budget = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            budget.CancelAfter(DriverBudget);
+            budget.CancelAfter(driver.OpenBudget ?? DriverBudget);
             gatt = new AndroidGattClient(_context, bluetooth);
             try
             {
-                var opened = await driver.OpenAsync(new DriverContext(signals, entry, new AndroidDeviceTransports(bluetooth, gatt), _time), budget.Token);
+                var opened = await driver.OpenAsync(new DriverContext(signals, entry, new AndroidDeviceTransports(bluetooth, gatt, new AndroidLowEnergySearch(_context)), _time), budget.Token);
                 features.AddRange(opened);
                 if (opened.Count > 0)
                 {
@@ -264,10 +264,17 @@ internal sealed class AndroidEarbudDevice : IEarbudDevice, IAsyncDisposable
 }
 
 
-/// <summary>RFCOMM and GATT to one device, for drivers.</summary>
-internal sealed class AndroidDeviceTransports(BluetoothDevice device, AndroidGattClient gatt) : IDeviceTransports
+/// <summary>RFCOMM and GATT to one device, and the search for its LE side, for drivers.</summary>
+internal sealed class AndroidDeviceTransports(BluetoothDevice device, AndroidGattClient gatt, AndroidLowEnergySearch search) : IDeviceTransports
 {
     public IGattClient? Gatt => gatt;
+
+    public ulong? Address => AndroidLowEnergySearch.AddressOf(device.Address);
+
+    public Task<IReadOnlyList<LowEnergyAdvert>> ListenAsync(TimeSpan duration, Func<LowEnergyAdvert, bool> enough, CancellationToken cancellationToken = default) =>
+        search.ListenAsync(duration, enough, cancellationToken);
+
+    public Task<ILowEnergyLink?> ConnectAsync(LowEnergyAdvert advert, CancellationToken cancellationToken = default) => search.ConnectAsync(advert);
 
     public Task<IRfcommChannel?> OpenRfcommAsync(Guid serviceUuid, CancellationToken cancellationToken = default) =>
         AndroidRfcommChannel.OpenAsync(device, serviceUuid, cancellationToken);

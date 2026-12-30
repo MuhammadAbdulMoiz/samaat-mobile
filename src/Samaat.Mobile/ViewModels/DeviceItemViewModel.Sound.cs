@@ -11,6 +11,8 @@ public sealed partial class DeviceItemViewModel
 {
     // Noise control
 
+    private int _noiseCommands;
+
     public bool HasNoise => _noise is not null && _noise.Options.Modes.Count > 0;
 
     public NoiseControlLayout NoiseLayout => NoiseControlPresentation.LayoutFor(_noise?.Options);
@@ -53,7 +55,7 @@ public sealed partial class DeviceItemViewModel
                 NoiseControlPresentation.Label(mode),
                 NoiseControlPresentation.Description(mode),
                 _noise.Current.Mode == mode,
-                () => SetAsync(ct => _noise.SetModeAsync(mode, ct)),
+                () => SetNoiseAsync(ct => _noise.SetModeAsync(mode, ct)),
                 mode switch
                 {
                     NoiseMode.NoiseCancelling => "Icon.NoiseCancelling",
@@ -62,9 +64,7 @@ public sealed partial class DeviceItemViewModel
                     _ => "Icon.CircleOff",
                 }) { Glyph = GlyphFor(mode), ShortLabel = NoiseControlPresentation.ShortLabel(mode) })]);
 
-        NoiseStatusText = _noise.Current.Mode == NoiseMode.Off
-            ? "Noise control is off"
-            : $"{NoiseControlPresentation.Label(_noise.Current.Mode)} is on";
+        UpdateNoiseStatus(_noise);
         NoiseDescription = NoiseControlPresentation.Description(_noise.Current.Mode);
         OnPropertyChanged(nameof(OutsideSound));
         ApplyNoiseLevels(_noise);
@@ -96,10 +96,41 @@ public sealed partial class DeviceItemViewModel
             new OptionViewModel(preset.Name, null, _eq.CurrentPresetId == preset.Id, () => SetAsync(ct => _eq.SetPresetAsync(preset.Id, ct))) { Gains = preset.Gains })]);
     }
 
-    private async Task SetAsync(Func<CancellationToken, Task<CommandResult>> command)
+    /// <summary>The desktop's wording: what is on, whether it can be changed here, and whether anybody tried that on a real pair.</summary>
+    private void UpdateNoiseStatus(INoiseControlFeature noise)
+    {
+        var mode = noise.Current.Mode == NoiseMode.Off ? "Noise control is off" : $"{NoiseControlPresentation.Label(noise.Current.Mode)} is on";
+        NoiseStatusText = _noiseCommands > 0 ? "Applying…"
+            : noise.Access == CapabilityAccess.ReadOnly ? $"{mode}. Change it on your headphones."
+            : noise.Verification == Verification.Unverified ? $"{mode}. Not tried on a real pair yet."
+            : mode;
+    }
+
+    /// <summary>Some earbuds take seconds to switch and are then asked what they are doing, so the feature says how long to wait.</summary>
+    private async Task SetNoiseAsync(Func<CancellationToken, Task<CommandResult>> command)
+    {
+        if (_noise is not { } noise)
+        {
+            return;
+        }
+
+        _noiseCommands++;
+        UpdateNoiseStatus(noise);
+        try
+        {
+            await SetAsync(command, noise.CommandTimeout);
+        }
+        finally
+        {
+            _noiseCommands--;
+            UpdateNoiseStatus(noise);
+        }
+    }
+
+    private async Task SetAsync(Func<CancellationToken, Task<CommandResult>> command, TimeSpan? timeout = null)
     {
         ErrorText = null;
-        var result = await CommandRunner.RunAsync(command, CommandRunner.DefaultTimeout, _runtime.Time);
+        var result = await CommandRunner.RunAsync(command, timeout ?? CommandRunner.DefaultTimeout, _runtime.Time);
         if (!result.Succeeded)
         {
             ErrorText = result.UserMessage;

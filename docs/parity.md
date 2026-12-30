@@ -26,7 +26,8 @@ What the phone app has of the desktop app (`external/samaat.io/src/Samaat.App`),
 | "Noise control unavailable" with the reason | Done | Was hidden on the phone before. |
 | Noise cancelling strength and ambient sound level sliders | Done | Newest value wins while dragging, as on the desktop. |
 | Extras: wind noise reduction, conversation awareness | Done | |
-| Controls off while disconnected or read-only | Done | |
+| Controls off while disconnected or read-only | Done | The line under the modes says when a model is read-only or was never tried on a real pair. |
+| JBL and QCY models, found over Bluetooth LE | Done | Android 12 and newer: older versions want the location permission for it, which Samaat doesn't ask for. |
 | Equalizer presets stored on the earbuds, with their curves | Done | A curve only when the earbuds report the gains. |
 | "Equalizer unavailable" with the reason | Done | Was hidden on the phone before. |
 | Share audio (several outputs, delay, "Switch here") | N/A | Windows audio routing (WASAPI); Android has no equivalent for apps. |
