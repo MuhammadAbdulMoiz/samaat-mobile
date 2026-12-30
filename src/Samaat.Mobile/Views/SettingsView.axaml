@@ -3,6 +3,7 @@
              xmlns:vm="using:Samaat.Mobile.ViewModels"
              xmlns:set="using:Samaat.Core.Settings"
              xmlns:ui="using:Samaat.UI.Controls"
+             xmlns:legal="using:Samaat.UI.Legal"
              xmlns:uilogo="using:Samaat.UI"
              x:Class="Samaat.Mobile.Views.SettingsView"
              x:DataType="vm:SettingsViewModel">
@@ -19,7 +20,7 @@
         <TextBlock Text="Look" Classes="panelTitle" Margin="0,0,0,4" />
         <!-- The three modes side by side, each a small picture of itself -->
         <UniformGrid Rows="1" Margin="-4,0">
-          <Button Classes="themeTile" Classes.selected="{Binding IsSystemTheme}" Command="{Binding SetThemeCommand}"
+          <Button Classes="themeTile" ui:Reveal.Spreads="True" Classes.selected="{Binding IsSystemTheme}" Command="{Binding SetThemeCommand}"
                   CommandParameter="{x:Static set:ThemeChoice.System}" AutomationProperties.Name="System">
             <StackPanel Spacing="8">
               <Border Classes="themeSketch">
@@ -41,7 +42,7 @@
               <Viewbox StretchDirection="DownOnly"><TextBlock Text="System" FontWeight="SemiBold" /></Viewbox>
             </StackPanel>
           </Button>
-          <Button Classes="themeTile" Classes.selected="{Binding IsLightTheme}" Command="{Binding SetThemeCommand}"
+          <Button Classes="themeTile" ui:Reveal.Spreads="True" Classes.selected="{Binding IsLightTheme}" Command="{Binding SetThemeCommand}"
                   CommandParameter="{x:Static set:ThemeChoice.Light}" AutomationProperties.Name="Light">
             <StackPanel Spacing="8">
               <Border Classes="themeSketch">
@@ -55,7 +56,7 @@
               <Viewbox StretchDirection="DownOnly"><TextBlock Text="Light" FontWeight="SemiBold" /></Viewbox>
             </StackPanel>
           </Button>
-          <Button Classes="themeTile" Classes.selected="{Binding IsDarkTheme}" Command="{Binding SetThemeCommand}"
+          <Button Classes="themeTile" ui:Reveal.Spreads="True" Classes.selected="{Binding IsDarkTheme}" Command="{Binding SetThemeCommand}"
                   CommandParameter="{x:Static set:ThemeChoice.Dark}" AutomationProperties.Name="Dark">
             <StackPanel Spacing="8">
               <Border Classes="themeSketch">
@@ -195,6 +196,27 @@
               <TextBlock Text="Source code" TextDecorations="{x:Null}" Foreground="{DynamicResource Samaat.Text}" />
             </HyperlinkButton>
           </WrapPanel>
+          <Expander x:Name="Credits" Classes="disclosure" IsExpanded="False" AutomationProperties.Name="Whose work is inside">
+            <Expander.Header>
+              <TextBlock Text="Whose work is inside" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
+            </Expander.Header>
+            <StackPanel Spacing="12">
+              <ItemsControl ItemsSource="{x:Static legal:Credits.All}">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="legal:Credit">
+                    <StackPanel>
+                      <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                      <TextBlock Text="{Binding What}" Classes="meta" TextWrapping="Wrap" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <HyperlinkButton Classes="quiet" NavigateUri="{x:Static legal:Credits.NoticesUri}" AutomationProperties.Name="Read all licences">
+                <TextBlock Text="All licences" TextDecorations="{x:Null}" Foreground="{DynamicResource Samaat.Text}" />
+              </HyperlinkButton>
+            </StackPanel>
+          </Expander>
         </StackPanel>
       </StackPanel>
     </Border>

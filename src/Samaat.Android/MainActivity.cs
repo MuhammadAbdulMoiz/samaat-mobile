@@ -35,6 +35,8 @@ public class MainActivity : AvaloniaMainActivity<MobileApp>
         MobileApp.Shell?.RefreshMotion();
         // The font size may have changed too (Avalonia ignores it, so the phone applies it itself).
         MobileApp.Shell?.RefreshFontScale();
+        // A phone that travelled: .NET keeps the time zone it started in.
+        TimeZoneInfo.ClearCachedData();
         // Notifications are on but Android had no screen to ask from earlier: ask now that there is one.
         MobileApp.Shell?.CheckNotificationPermission();
     }
