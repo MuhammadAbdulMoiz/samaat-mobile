@@ -33,7 +33,7 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: 1
 
 jobs:
-  iphone:
+  simulator:
     runs-on: macos-26
     timeout-minutes: 60
     steps:
@@ -48,17 +48,31 @@ jobs:
           dotnet workload install ios --version "$WORKLOADS"
 
       - name: Build for the simulator
-        run: dotnet build src/Samaat.iOS/Samaat.iOS.csproj -c Debug -r iossimulator-arm64 -p:SamaatSelfCheck=true
+        # Release, and with unused .NET code removed as in the app people install, so what that breaks shows up here.
+        run: dotnet build src/Samaat.iOS/Samaat.iOS.csproj -c Release -r iossimulator-arm64 -p:SamaatSelfCheck=true -p:MtouchLink=SdkOnly
       - name: Run it on a simulated iPhone, check it and photograph its pages
-        run: bash .github/iphone-simulator.sh src/Samaat.iOS/bin/Debug/net10.0-ios/iossimulator-arm64/Samaat.iOS.app artifacts/screenshots
+        run: bash .github/iphone-simulator.sh src/Samaat.iOS/bin/Release/net10.0-ios/iossimulator-arm64/Samaat.iOS.app artifacts/screenshots
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: iphone-screenshots
           path: artifacts/screenshots
 
+  file:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: Choose Xcode and .NET, and install the iPhone workload
+        run: |
+          sudo xcode-select -s "$XCODE"
+          # This job's copy only: global.json otherwise takes the newest SDK on the machine, which wants another Xcode.
+          printf '{ "sdk": { "version": "%s", "rollForward": "disable" } }' "$SDK" > global.json
+          dotnet workload install ios --version "$WORKLOADS"
+
       - name: Build for a real iPhone, unsigned
-        if: ${{ !cancelled() }}
         # Whoever installs it signs it with their own Apple account (docs/IPHONE.md), so no key is kept here.
         run: |
           dotnet build src/Samaat.iOS/Samaat.iOS.csproj -c Release -r ios-arm64 -p:EnableCodeSigning=false
@@ -73,7 +87,6 @@ jobs:
           plutil -p "Payload/Samaat.iOS.app/Info.plist"
           ls "Payload/Samaat.iOS.app" "Payload/Samaat.iOS.app/Frameworks"
       - uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() }}
         with:
           name: samaat-iphone
           path: artifacts/ipa/samaat-iphone-unsigned.ipa
@@ -82,7 +95,7 @@ jobs:
   # TEMPORARY, removed before the pull request: puts the pictures where the author of this branch can look at them.
   pictures:
     if: ${{ !cancelled() && github.ref == 'refs/heads/claude/iphone' }}
-    needs: iphone
+    needs: simulator
     runs-on: ubuntu-latest
     permissions:
       contents: write
