@@ -20,6 +20,9 @@
   <CornerRadius x:Key="Samaat.Mobile.Radius.Overlay">12</CornerRadius>
   <CornerRadius x:Key="Samaat.Mobile.Radius.Panel">14</CornerRadius>
 
+  <!-- The switch track, 28 px tall: the desktop's 20 is a small target for the eye at arm's length -->
+  <CornerRadius x:Key="Samaat.Mobile.Radius.Switch">14</CornerRadius>
+
   <!-- Type: one step up from the desktop's ramp, for reading at arm's length on a small screen
        (label 11 to 12, meta 12 to 13, body 13 to 15, panel title 15 to 16). Figures are smaller than the desktop's
        30 so a device row keeps room for its name at 360 px; the pairing code is larger, to compare at a glance.

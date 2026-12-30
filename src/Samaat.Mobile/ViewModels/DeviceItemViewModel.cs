@@ -88,7 +88,7 @@ public sealed partial class DeviceItemViewModel : ObservableObject, IDisposable
     // Connection on this phone
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowConnect), nameof(ShowDisconnect), nameof(AccessibleText), nameof(CanControlNoise), nameof(CanControlEq), nameof(CanControlHosts))]
+    [NotifyPropertyChangedFor(nameof(ShowConnect), nameof(ShowDisconnect), nameof(AccessibleText), nameof(CanControlNoise), nameof(CanControlEq), nameof(CanControlHosts), nameof(OutsideSound))]
     [NotifyCanExecuteChangedFor(nameof(RefreshBatteryCommand))]
     public partial bool IsConnected { get; set; }
 
@@ -149,7 +149,13 @@ public sealed partial class DeviceItemViewModel : ObservableObject, IDisposable
 
     private void Refresh()
     {
+        var wasConnected = IsConnected;
         IsConnected = Device.Connection == ConnectionState.Connected;
+        if (IsConnected != wasConnected)
+        {
+            RefreshBattery(); // the same numbers read differently once they're only the last ones seen
+        }
+
         ConnectionText = Device.Connection switch
         {
             ConnectionState.Connected => "Connected to this phone",

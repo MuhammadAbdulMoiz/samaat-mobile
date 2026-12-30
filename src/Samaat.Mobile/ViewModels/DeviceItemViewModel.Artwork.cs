@@ -2,6 +2,7 @@ using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Samaat.Core.Battery;
+using Samaat.Core.Devices;
 using Samaat.Core.Profiles;
 using Samaat.Mobile.Diagnostics;
 
@@ -11,39 +12,51 @@ namespace Samaat.Mobile.ViewModels;
 public sealed partial class DeviceItemViewModel
 {
     /// <summary>Whether this device draws two buds (true) or a headset (false) in the "?" look.</summary>
-    public bool HasBuds => _battery?.Components.Contains(BatteryComponent.Left) == true
-        || new[] { "bud", "pods", "earphone", "tws" }.Any(k => Name.Contains(k, StringComparison.OrdinalIgnoreCase));
+    public bool HasBuds => IsEarbuds(Device);
+
+    /// <summary>It reports a left bud, or its name says so.</summary>
+    internal static bool IsEarbuds(IEarbudDevice device) =>
+        device.GetFeature<IBatteryFeature>()?.Components.Contains(BatteryComponent.Left) == true || DeviceNames.LooksLikeEarbuds(device.Identity.Name);
 
     public string ArtworkLabel => $"{Name} {(HasBuds ? "earbuds" : "headset")}";
 
     /// <summary>The model photo inside the ring; null for the "?" looks.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasArtworkImage))]
+    [NotifyPropertyChangedFor(nameof(HasArtworkImage), nameof(ShowDrawnBuds), nameof(ShowDrawnHeadset))]
     public partial Bitmap? ArtworkImage { get; set; }
 
     public bool HasArtworkImage => ArtworkImage is not null;
 
-    /// <summary>Left bud, right bud and case photos, each with its own figure (the split look).</summary>
-    [ObservableProperty]
-    public partial IReadOnlyList<ArtworkPartViewModel> ArtworkParts { get; set; } = [];
+    /// <summary>The list row's picture when there's no photo: a drawn pair of buds, or headphones.</summary>
+    public bool ShowDrawnBuds => !HasArtworkImage && HasBuds;
+
+    public bool ShowDrawnHeadset => !HasArtworkImage && !HasBuds;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowRing))]
+    [NotifyPropertyChangedFor(nameof(ShowRing), nameof(ShowPieces))]
     public partial bool ShowArtworkParts { get; set; }
 
     [ObservableProperty]
     public partial bool ShowUnknownSingle { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowRing))]
+    [NotifyPropertyChangedFor(nameof(ShowRing), nameof(ShowPieces))]
     public partial bool ShowUnknownPieces { get; set; }
 
     /// <summary>The ring (with a photo or the single "?" drawing) shows unless the look is in separate pieces.</summary>
-    public bool ShowRing => !ShowArtworkParts && !ShowUnknownPieces;
+    public bool ShowRing => !ShowPieces;
 
-    /// <summary>Left bud, right bud and case figures for the pieces looks; "–" when not reported.</summary>
+    /// <summary>Each piece in its own ring: the model's photos of its parts, or Samaat's drawings.</summary>
+    public bool ShowPieces => ShowArtworkParts || ShowUnknownPieces;
+
+    /// <summary>Left bud, right bud and case with their levels, in photos or drawn; "–" when not reported.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Buds), nameof(CasePiece))]
     public partial IReadOnlyList<PieceFigureViewModel> Pieces { get; set; } = [];
+
+    public IEnumerable<PieceFigureViewModel> Buds => Pieces.Take(2);
+
+    public PieceFigureViewModel? CasePiece => Pieces.Count > 2 ? Pieces[2] : null;
 
     /// <summary>"Change look": Automatic, the two "?" looks, then every model with a photo.</summary>
     [ObservableProperty]
@@ -63,6 +76,7 @@ public sealed partial class DeviceItemViewModel
     {
         var profiles = _runtime.Profiles.Profiles;
         var look = ArtworkLook.Resolve(_lookChoice, _profile, profiles, ReportsBuds);
+        List<Bitmap> retired = [];
         if (!Equals(look, _look))
         {
             _look = look;
@@ -93,15 +107,16 @@ public sealed partial class DeviceItemViewModel
             ShowUnknownSingle = look.Kind == LookKind.UnknownSingle;
             ShowUnknownPieces = look.Kind == LookKind.UnknownPieces;
             oldImage?.Dispose();
-            foreach (var bitmap in oldParts)
-            {
-                bitmap.Dispose();
-            }
+            retired = [.. oldParts];
         }
 
-        ArtworkParts = _partBitmaps.Count == 3 && Pieces.Count == 3
-            ? [.. _partBitmaps.Zip(Pieces, (bitmap, figure) => new ArtworkPartViewModel(figure, bitmap))]
-            : [];
+        BatteryComponent[] pieces = [BatteryComponent.Left, BatteryComponent.Right, BatteryComponent.Case];
+        Pieces = [.. pieces.Select((component, i) =>
+            new PieceFigureViewModel(component, Battery.FirstOrDefault(c => c.Component == component), _partBitmaps.Count == 3 ? _partBitmaps[i] : null))];
+        if (retired.Count > 0)
+        {
+            retired.ForEach(b => b.Dispose()); // after the pieces moved on to the new photos
+        }
 
         var key = ArtworkLook.MenuKey(_lookChoice, profiles);
         if (LookOptions.Count == 0 || LookOptions.Single(o => o.IsSelected).Key != key)
@@ -131,8 +146,6 @@ public sealed partial class DeviceItemViewModel
         }
     }
 }
-
-public sealed record ArtworkPartViewModel(PieceFigureViewModel Figure, Bitmap Image);
 
 /// <summary>One entry of the "Change look" menu; <see cref="Key"/> is "auto", "unknown.single", "unknown.pieces" or a profile id.</summary>
 public sealed record LookOptionViewModel(string Key, string Label, bool IsSelected, System.Windows.Input.ICommand Select)

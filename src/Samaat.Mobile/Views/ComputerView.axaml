@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Samaat.Mobile.ViewModels"
+             xmlns:ui="using:Samaat.UI.Controls"
              x:Class="Samaat.Mobile.Views.ComputerView"
              x:DataType="vm:ComputerViewModel">
   <StackPanel Spacing="16">
@@ -25,7 +26,20 @@
         </Border>
         <TextBlock Classes="meta" TextWrapping="Wrap"
                    Text="Open an earbuds page to move them between this phone and the computer. Either side can start the move." />
-        <Button Classes="subtle" HorizontalAlignment="Left" Content="Forget this computer" Command="{Binding ForgetCommand}" />
+        <Button Classes="subtle" HorizontalAlignment="Left" Content="Forget this computer" Command="{Binding AskForgetCommand}"
+                IsVisible="{Binding !IsConfirmingForget}" ui:FocusOn.Shown="True" />
+        <!-- Forgetting can't be undone from here, so it asks first -->
+        <Border Classes="strip appear" IsVisible="{Binding IsConfirmingForget}">
+          <StackPanel Spacing="12">
+            <TextBlock Text="{Binding ConfirmForgetText}" TextWrapping="Wrap" />
+            <Grid ColumnDefinitions="*,12,*">
+              <Button Classes="subtle" HorizontalAlignment="Stretch" Content="Keep" Command="{Binding KeepComputerCommand}"
+                      IsVisible="{Binding IsConfirmingForget}" ui:FocusOn.Shown="True" AutomationProperties.Name="Keep this computer" />
+              <Button Grid.Column="2" Classes="danger" HorizontalAlignment="Stretch" Content="Forget" Command="{Binding ForgetCommand}"
+                      AutomationProperties.Name="Forget this computer and end the pairing" />
+            </Grid>
+          </StackPanel>
+        </Border>
       </StackPanel>
     </Border>
 
@@ -39,7 +53,13 @@
               <Border Classes="row">
                 <Grid ColumnDefinitions="Auto,*">
                   <Border Classes="optionIcon" VerticalAlignment="Center">
-                    <PathIcon Data="{StaticResource Icon.Headphones}" Width="16" Height="16" />
+                    <Panel>
+                      <StackPanel Orientation="Horizontal" Spacing="2" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsEarbuds}">
+                        <ui:BudArt Piece="LeftBud" Height="20" />
+                        <ui:BudArt Piece="RightBud" Height="20" />
+                      </StackPanel>
+                      <PathIcon Data="{StaticResource Icon.Headphones}" Width="16" Height="16" IsVisible="{Binding !IsEarbuds}" />
+                    </Panel>
                   </Border>
                   <StackPanel Grid.Column="1" Margin="12,0,0,0" Spacing="2" VerticalAlignment="Center">
                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
@@ -56,26 +76,77 @@
       </StackPanel>
     </Border>
 
-    <!-- Comparing codes -->
-    <Border Classes="panel" IsVisible="{Binding ShowCode}">
-      <StackPanel Spacing="12">
-        <TextBlock Text="{Binding PairingTitle}" Classes="panelTitle" TextWrapping="Wrap" />
-        <TextBlock Text="{Binding Code}" Classes="code" AutomationProperties.Name="Pairing code" />
-        <TextBlock Classes="meta" TextWrapping="Wrap" Text="Check that the computer shows the same code, then tap Pair on both" />
-        <Grid ColumnDefinitions="*,12,*">
-          <Button Classes="primary" HorizontalAlignment="Stretch" Content="Pair" Command="{Binding ConfirmCommand}" IsEnabled="{Binding !IsAnswering}" />
-          <Button Grid.Column="2" Classes="subtle" HorizontalAlignment="Stretch" Content="Cancel" Command="{Binding CancelCommand}"
-                  IsEnabled="{Binding !IsAnswering}" />
-        </Grid>
-        <TextBlock Text="{Binding PairingStatus}" Classes="meta" />
+    <!-- Comparing codes: the two devices, and the one number both show -->
+    <Border Classes="hero appear" IsVisible="{Binding ShowCode}">
+      <StackPanel>
+        <Panel Height="108" ClipToBounds="True">
+          <ui:SoundWaves Classes="heroRings quiet" Count="6" Reach="0" />
+          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="28,0" VerticalAlignment="Center">
+            <Border Classes="iconTile big"><PathIcon Data="{StaticResource Icon.Laptop}" /></Border>
+            <ui:MoveTrack Grid.Column="1" Position="0.5">
+              <PathIcon Data="{StaticResource Icon.Link}" Width="24" Height="24" Foreground="{DynamicResource Samaat.Accent}" />
+            </ui:MoveTrack>
+            <Border Grid.Column="2" Classes="iconTile big"><PathIcon Data="{StaticResource Icon.Phone}" /></Border>
+          </Grid>
+        </Panel>
+        <StackPanel Spacing="16" Margin="20,0,20,20">
+          <TextBlock Text="{Binding PairingTitle}" Classes="panelTitle" TextWrapping="Wrap" TextAlignment="Center" />
+          <TextBlock Text="{Binding Code}" Classes="code" AutomationProperties.Name="Pairing code" HorizontalAlignment="Center" />
+          <TextBlock Classes="meta" TextWrapping="Wrap" TextAlignment="Center" Text="Check that the computer shows the same code, then tap Pair on both" />
+          <Grid ColumnDefinitions="*,12,*">
+            <Button Classes="primary" HorizontalAlignment="Stretch" Content="Pair" Command="{Binding ConfirmCommand}" IsEnabled="{Binding !IsAnswering}" />
+            <Button Grid.Column="2" Classes="subtle" HorizontalAlignment="Stretch" Content="Cancel" Command="{Binding CancelCommand}"
+                    IsEnabled="{Binding !IsAnswering}" />
+          </Grid>
+          <TextBlock Text="{Binding PairingStatus}" Classes="meta" IsVisible="{Binding IsAnswering}" TextAlignment="Center" TextWrapping="Wrap" />
+        </StackPanel>
       </StackPanel>
     </Border>
 
-    <!-- Not paired: computers announcing pairing on this Wi-Fi -->
-    <Border Classes="panel" IsVisible="{Binding ShowNearby}">
-      <StackPanel Spacing="12">
-        <TextBlock Text="Pair with a computer" Classes="panelTitle" />
-        <TextBlock Text="{Binding HowToText}" Classes="meta" TextWrapping="Wrap" />
+    <!-- Not paired: what this does, how to start, and the computers announcing pairing on this Wi-Fi -->
+    <Border Classes="hero" IsVisible="{Binding ShowNearby}">
+      <StackPanel>
+        <Panel Height="148" ClipToBounds="True">
+          <ui:SoundWaves Classes="heroRings quiet" Count="6" Reach="0" />
+          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="28,0" VerticalAlignment="Center">
+            <Border Classes="iconTile big"><PathIcon Data="{StaticResource Icon.Laptop}" /></Border>
+            <ui:MoveTrack Grid.Column="1" Position="0.5">
+              <StackPanel Orientation="Horizontal" Spacing="4">
+                <ui:BudArt Piece="LeftBud" Height="64" />
+                <ui:BudArt Piece="RightBud" Height="64" />
+              </StackPanel>
+            </ui:MoveTrack>
+            <Border Grid.Column="2" Classes="iconTile big"><PathIcon Data="{StaticResource Icon.Phone}" /></Border>
+          </Grid>
+        </Panel>
+        <StackPanel Spacing="20" Margin="20,4,20,20">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Pair with a computer" Classes="title" TextAlignment="Center" TextWrapping="Wrap" />
+            <TextBlock Text="Move your earbuds between the two in one tap" Classes="meta" TextAlignment="Center" TextWrapping="Wrap" />
+          </StackPanel>
+              <StackPanel Spacing="16">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                  <Border Classes="stepNumber"><TextBlock Text="1" /></Border>
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Text="Open Samaat on the computer" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <TextBlock Text="Both have to be on the same Wi-Fi" Classes="meta" TextWrapping="Wrap" />
+                  </StackPanel>
+                </Grid>
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                  <Border Classes="stepNumber"><TextBlock Text="2" /></Border>
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Text="Go to Settings, then Phone" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <TextBlock Text="Choose Pair a phone" Classes="meta" TextWrapping="Wrap" />
+                  </StackPanel>
+                </Grid>
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                  <Border Classes="stepNumber"><TextBlock Text="3" /></Border>
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Text="Pick the computer here" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <TextBlock Text="It shows up below by itself" Classes="meta" TextWrapping="Wrap" />
+                  </StackPanel>
+                </Grid>
+              </StackPanel>
         <StackPanel Spacing="8" IsVisible="{Binding ShowSearching}">
           <ProgressBar Classes="busy" />
           <TextBlock Text="Looking for computers…" Classes="meta" />
@@ -100,6 +171,7 @@
           </ItemsControl.ItemTemplate>
         </ItemsControl>
         <ProgressBar Classes="busy" IsVisible="{Binding IsDialing}" />
+        </StackPanel>
       </StackPanel>
     </Border>
 

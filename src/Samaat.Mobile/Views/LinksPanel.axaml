@@ -29,7 +29,7 @@
         <!-- IsEnabled inherits: one binding greys out the switch and every host button while the earbuds aren't connected here -->
         <StackPanel Spacing="12" IsVisible="{Binding HasMultipoint}" IsEnabled="{Binding CanControlHosts}">
           <Grid ColumnDefinitions="*,Auto" MinHeight="{StaticResource Samaat.Mobile.Size.Touch}">
-            <StackPanel VerticalAlignment="Center">
+            <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
               <TextBlock Text="Multipoint" FontWeight="SemiBold" />
               <TextBlock Text="{Binding LimitText}" Classes="meta" />
             </StackPanel>

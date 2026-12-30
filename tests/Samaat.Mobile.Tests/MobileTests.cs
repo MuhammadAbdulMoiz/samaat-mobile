@@ -8,10 +8,13 @@ using Avalonia.Automation;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Samaat.Core.Connections;
 using Samaat.Core.Devices;
 using Samaat.Core.NoiseControl;
 using Samaat.Handoff;
 using Samaat.Handoff.Discovery;
+using Samaat.Handoff.Moving;
+using Samaat.Handoff.Protocol;
 using Samaat.Handoff.Storage;
 using Samaat.Mobile.Runtime;
 using Samaat.Mobile.Simulation;
@@ -238,11 +241,56 @@ public sealed class MobileTests : IAsyncDisposable
         await StartAsync();
         await PairAsync();
 
-        await _viewModel.Computer.ForgetCommand.ExecuteAsync(null);
+        _viewModel.ShowComputerCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+        // One tap only asks; Keep takes the question back.
+        Tap("Forget this computer");
+        Assert.True(_viewModel.Computer.IsPaired);
+        Assert.Contains("Desk PC", _viewModel.Computer.ConfirmForgetText);
+        Tap("Keep this computer");
+        Assert.False(_viewModel.Computer.IsConfirmingForget);
+        Assert.True(_viewModel.Computer.IsPaired);
+
+        Tap("Forget this computer");
+        Tap("Forget this computer and end the pairing");
+        await UntilAsync(() => !_viewModel.Computer.IsPaired, "the pairing to end");
         Dispatcher.UIThread.RunJobs();
 
         Assert.False(_viewModel.Computer.IsPaired);
         Assert.True(_viewModel.Computer.ShowNearby);
+    }
+
+    /// <summary>Presses the one visible button with this name (or, without a name, this text).</summary>
+    private void Tap(string name)
+    {
+        var button = _window.GetVisualDescendants().OfType<Button>()
+            .Single(b => b.IsEffectivelyVisible && (AutomationProperties.GetName(b) ?? b.Content as string) == name);
+        Assert.True(button.IsEffectivelyEnabled, name);
+        button.Command!.Execute(button.CommandParameter);
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    /// <summary>The computer can start a move too. When it fails, the phone used to show the reason with a success tick.</summary>
+    [AvaloniaFact]
+    public async Task MoveStartedOnTheComputer_ThatFails_ShowsAsAFailureHere()
+    {
+        await StartAsync();
+        await PairAsync();
+        var buds = _viewModel.Devices.Single(d => d.Name == "Simulated Buds Pro");
+        await UntilAsync(() => buds.ShowTrack, "the picture of where the earbuds are");
+
+        await _computer.MoveAsync(ComputerBuds, _computer.Phones[0].Id, HandoffDirection.ToPhone);
+        await UntilAsync(() => buds.ShowSuccess && buds.TrackPosition == HandoffTrack.Phone, "the earbuds on the phone");
+
+        ((SimulatedPcLinkFeature)ComputerBuds.GetFeature<IPcLinkFeature>()!).FailNextCommand = true;
+        var result = await _computer.MoveAsync(ComputerBuds, _computer.Phones[0].Id, HandoffDirection.ToComputer);
+
+        Assert.False(result.Succeeded);
+        await UntilAsync(() => buds.ShowFailure, "the failure on the phone");
+        Assert.False(buds.ShowSuccess);
+        Assert.False(buds.ShowProgress);
+        Assert.Contains("Couldn't connect", buds.ResultText);
+        await UntilAsync(() => buds.TrackPosition == HandoffTrack.Phone, "the picture back on the phone");
     }
 
     [AvaloniaFact]
@@ -390,8 +438,8 @@ public sealed class MobileTests : IAsyncDisposable
         // A model with part photos: left bud, right bud and case, each with its own level.
         buds.LookOptions.Single(o => o.Label == "Audionic ParadoX-E").Select.Execute(null);
         Assert.True(buds.ShowArtworkParts);
-        Assert.Equal(3, buds.ArtworkParts.Count);
-        Assert.All(buds.ArtworkParts, part => Assert.True(part.Image.Size.Width > 0));
+        Assert.Equal(3, buds.Pieces.Count);
+        Assert.All(buds.Pieces, piece => Assert.True(piece.Photo?.Size.Width > 0));
         Assert.Equal("audionic.paradox-e", _runtime.Looks.Get(buds.Device.Identity.Id));
         Assert.True(buds.LookOptions.Single(o => o.Label == "Audionic ParadoX-E").IsSelected);
 
@@ -421,6 +469,9 @@ public sealed class MobileTests : IAsyncDisposable
     public async Task RendersScreenshots()
     {
         var directory = Environment.GetEnvironmentVariable("SAMAAT_SCREENSHOTS");
+        // Still pictures of finished screens: without this a frame can catch a page halfway in.
+        _viewModel.Settings.ReduceMotion = true;
+
         void Capture(string name)
         {
             foreach (var (variant, suffix) in new[] { (ThemeVariant.Dark, ""), (ThemeVariant.Light, "-light") })
@@ -432,7 +483,14 @@ public sealed class MobileTests : IAsyncDisposable
                     Dispatcher.UIThread.RunJobs();
                 }
 
+                // On a busy machine the first frame can still be on its way.
                 var frame = _window.CaptureRenderedFrame();
+                for (var i = 0; i < 100 && frame is null; i++)
+                {
+                    Thread.Sleep(10);
+                    frame = _window.CaptureRenderedFrame();
+                }
+
                 Assert.NotNull(frame);
                 if (directory is not null)
                 {
@@ -457,6 +515,11 @@ public sealed class MobileTests : IAsyncDisposable
         await PairAsync(() => Capture("computer-code"));
         _viewModel.DismissMessageCommand.Execute(null);
         Capture("computer-paired");
+        Tap("Forget this computer");
+        Capture("computer-forget");
+        Tap("Keep this computer");
+        _viewModel.ShowSettingsCommand.Execute(null);
+        Capture("settings");
 
         var buds = _viewModel.Devices.Single(d => d.Name == "Simulated Buds Pro");
         _viewModel.OpenCommand.Execute(buds);
@@ -467,6 +530,10 @@ public sealed class MobileTests : IAsyncDisposable
         await buds.PendingMove;
         await UntilAsync(() => buds.CanSendToComputer, "Move to Desk PC");
         Capture("device-moved");
+        // The whole page at once, for the docs and for review.
+        _window.Height = 2100;
+        Capture("device-full");
+        _window.Height = 892;
 
         // The desktop's artwork: a model with part photos, and a headset photo in the ring.
         buds.LookOptions.Single(o => o.Label == "Audionic ParadoX-E").Select.Execute(null);

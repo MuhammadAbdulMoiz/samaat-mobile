@@ -35,6 +35,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         Theme = ThemePolicy.Stored(store);
         Accent = store?.Load().Accent ?? new AppSettings().Accent;
         CriticalChoices = CriticalRange();
+        _motionChoice = store?.Load().ReduceMotion;
+        FollowPhoneMotion(false);
     }
 
     /// <summary>Saves one change on top of what is stored, so other settings survive; says so when saving fails.</summary>
@@ -80,6 +82,36 @@ public sealed partial class SettingsViewModel : ObservableObject
         Accent = accent;
         _applyAccent?.Invoke(accent);
         Save(s => s with { Accent = accent });
+    }
+
+    // Reduce motion: the phone's own "Remove animations" until the person chooses here (the desktop does the same with Windows).
+    private bool? _motionChoice;
+    private bool _followingPhone;
+
+    [ObservableProperty]
+    public partial bool ReduceMotion { get; set; }
+
+    partial void OnReduceMotionChanged(bool value)
+    {
+        if (!_followingPhone)
+        {
+            _motionChoice = value;
+            Save(s => s with { ReduceMotion = value });
+        }
+    }
+
+    /// <summary>What the phone's animation setting says now; it counts only while nothing was chosen in Samaat.</summary>
+    public void FollowPhoneMotion(bool phoneReducesMotion)
+    {
+        _followingPhone = true;
+        try
+        {
+            ReduceMotion = _motionChoice ?? phoneReducesMotion;
+        }
+        finally
+        {
+            _followingPhone = false;
+        }
     }
 
     // Battery alerts: the desktop's ranges (low 5 to 50, critical 1 to one below low), as lists to pick from.

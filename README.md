@@ -27,7 +27,7 @@
 - **Pair once by comparing a code.** The two apps talk over your Wi-Fi with an encrypted link: no account, no server.
 - **Battery, noise control and EQ**, with the desktop's drivers (Jieli RCSP, Google Fast Pair, Bose BMAP, Samsung Galaxy Buds, Soundcore, Sony, the BLE Battery Service) from the same driver list (`Samaat.Drivers.BuiltInDrivers`), and the desktop's device photos.
 - **Looks like the desktop app**: same design tokens, same logo, same artwork, with larger touch targets and type for a phone.
-- **Follows the phone's "Remove animations" setting**: the battery ring jumps instead of gliding and busy bars hold still.
+- **Movement that explains**: pages open from the side they lie on, the earbuds travel between the computer and the phone during a move, and the rings around them follow the noise mode. **Reduce motion** in Settings turns it off; until you choose, Samaat follows the phone's "Remove animations".
 
 Android doesn't let apps connect a headset silently on most phones, so a move may ask you to tap your earbuds once in Android's audio output picker. There's no iPhone app: iOS doesn't let apps connect or disconnect Bluetooth headphones at all.
 

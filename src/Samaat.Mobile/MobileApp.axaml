@@ -16,6 +16,8 @@
   <Application.Styles>
     <FluentTheme />
     <StyleInclude Source="avares://Samaat.UI/Styles/Artwork.axaml" />
+    <StyleInclude Source="avares://Samaat.UI/Styles/Motion.axaml" />
     <StyleInclude Source="avares://Samaat.Mobile/Styles/Mobile.axaml" />
+    <StyleInclude Source="avares://Samaat.Mobile/Styles/Hero.axaml" />
   </Application.Styles>
 </Application>
