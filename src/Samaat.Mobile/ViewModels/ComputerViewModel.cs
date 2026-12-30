@@ -38,6 +38,7 @@ public sealed partial class ComputerViewModel : ObservableObject, IDisposable
     public partial bool IsPaired { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ConfirmForgetText))]
     public partial string ComputerName { get; set; } = "";
 
     [ObservableProperty]
@@ -192,9 +193,22 @@ public sealed partial class ComputerViewModel : ObservableObject, IDisposable
         IsAnswering = false;
     }
 
+    /// <summary>Forgetting means pairing again from scratch, so it asks first.</summary>
+    [ObservableProperty]
+    public partial bool IsConfirmingForget { get; set; }
+
+    public string ConfirmForgetText => $"Forget {ComputerName}? To move earbuds again, you'd pair the two from scratch.";
+
+    [RelayCommand]
+    private void AskForget() => IsConfirmingForget = true;
+
+    [RelayCommand]
+    private void KeepComputer() => IsConfirmingForget = false;
+
     [RelayCommand]
     private async Task ForgetAsync()
     {
+        IsConfirmingForget = false;
         await Link.ForgetAsync();
         Refresh();
     }
@@ -205,6 +219,11 @@ public sealed partial class ComputerViewModel : ObservableObject, IDisposable
     {
         var computer = Link.Computer;
         IsPaired = computer is not null;
+        if (!IsPaired)
+        {
+            IsConfirmingForget = false; // forgotten from the computer while the question was open
+        }
+
         ComputerName = computer?.Name ?? "";
         IsOnline = Link.State == ComputerLinkState.Online;
         StatusText = Link.State switch

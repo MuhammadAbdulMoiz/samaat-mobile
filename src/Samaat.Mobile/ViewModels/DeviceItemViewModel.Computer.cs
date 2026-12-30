@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Samaat.Handoff;
+using Samaat.Handoff.Moving;
 using Samaat.Handoff.Protocol;
 
 namespace Samaat.Mobile.ViewModels;
@@ -8,6 +9,19 @@ namespace Samaat.Mobile.ViewModels;
 // Moving to and from the computer: works with any earbuds (decided by ComputerMoveState).
 public sealed partial class DeviceItemViewModel
 {
+    private readonly HandoffTrack _track = new();
+
+    /// <summary>The picture of where the earbuds are shows once the computer is there to be one end of it.</summary>
+    [ObservableProperty]
+    public partial bool ShowTrack { get; set; }
+
+    /// <summary>0 is the computer, 1 this phone.</summary>
+    [ObservableProperty]
+    public partial double TrackPosition { get; set; }
+
+    [ObservableProperty]
+    public partial string TrackText { get; set; } = "";
+
     [ObservableProperty]
     public partial string ComputerTitle { get; set; } = "Your computer";
 
@@ -78,6 +92,23 @@ public sealed partial class DeviceItemViewModel
         ComputerHasThem = state.ComputerHasThem;
         CanSendToComputer = state.CanSend;
         CanBringHere = state.CanBringHere;
+
+        _track.Rest(state.ComputerHasThem, IsConnected);
+        TrackPosition = _track.Position;
+        TrackText = (state.ComputerHasThem, IsConnected) switch
+        {
+            (true, true) => $"The earbuds are on {state.Title} and this phone",
+            (true, false) => $"The earbuds are on {state.Title}",
+            (false, true) => "The earbuds are on this phone",
+            _ => $"The earbuds are on neither {state.Title} nor this phone",
+        };
+        ShowTrack = state.IsOnline && link.ComputerDevices.Any(d => d.Address == Address);
+    }
+
+    private void Follow(HandoffDirection direction, HandoffProgress progress)
+    {
+        _track.Follow(direction, progress);
+        TrackPosition = _track.Position;
     }
 
     private async Task MoveAsync(HandoffDirection direction)
@@ -93,8 +124,9 @@ public sealed partial class DeviceItemViewModel
         var result = await _runtime.Computer.RequestMoveAsync(Address, direction);
         IsMoving = false;
         ProgressText = null;
-        ResultText = result.Message;
+        Follow(direction, new HandoffProgress(HandoffStage.Done, result.Message, result.Outcome));
         ResultIsError = !result.Succeeded;
+        ResultText = result.Message;
         if (!result.Succeeded)
         {
             _onMessage(result.Message);
@@ -117,15 +149,23 @@ public sealed partial class DeviceItemViewModel
                 ProgressText = null;
                 if (!IsMoving)
                 {
-                    // A move started on the computer.
+                    // A move started on the computer: it can fail there too, and the phone must not call that a success.
+                    ResultIsError = progress.Failed;
                     ResultText = progress.Text;
-                    ResultIsError = false;
                 }
             }
             else
             {
+                if (!IsMoving)
+                {
+                    ResultText = null;
+                }
+
                 ProgressText = progress.Text;
             }
+
+            Follow(progress.Direction, new HandoffProgress(progress.Stage, progress.Text, progress.Outcome));
+            ApplyComputerState();
         });
     }
 }

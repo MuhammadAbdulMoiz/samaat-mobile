@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Samaat.Mobile.ViewModels"
+             xmlns:ui="using:Samaat.UI.Controls"
              x:Class="Samaat.Mobile.Views.ComputerView"
              x:DataType="vm:ComputerViewModel">
   <StackPanel Spacing="16">
@@ -25,7 +26,20 @@
         </Border>
         <TextBlock Classes="meta" TextWrapping="Wrap"
                    Text="Open an earbuds page to move them between this phone and the computer. Either side can start the move." />
-        <Button Classes="subtle" HorizontalAlignment="Left" Content="Forget this computer" Command="{Binding ForgetCommand}" />
+        <Button Classes="subtle" HorizontalAlignment="Left" Content="Forget this computer" Command="{Binding AskForgetCommand}"
+                IsVisible="{Binding !IsConfirmingForget}" ui:FocusOn.Shown="True" />
+        <!-- Forgetting can't be undone from here, so it asks first -->
+        <Border Classes="strip appear" IsVisible="{Binding IsConfirmingForget}">
+          <StackPanel Spacing="12">
+            <TextBlock Text="{Binding ConfirmForgetText}" TextWrapping="Wrap" />
+            <Grid ColumnDefinitions="*,12,*">
+              <Button Classes="subtle" HorizontalAlignment="Stretch" Content="Keep" Command="{Binding KeepComputerCommand}"
+                      IsVisible="{Binding IsConfirmingForget}" ui:FocusOn.Shown="True" AutomationProperties.Name="Keep this computer" />
+              <Button Grid.Column="2" Classes="danger" HorizontalAlignment="Stretch" Content="Forget" Command="{Binding ForgetCommand}"
+                      AutomationProperties.Name="Forget this computer and end the pairing" />
+            </Grid>
+          </StackPanel>
+        </Border>
       </StackPanel>
     </Border>
 
@@ -57,7 +71,7 @@
     </Border>
 
     <!-- Comparing codes -->
-    <Border Classes="panel" IsVisible="{Binding ShowCode}">
+    <Border Classes="panel appear" IsVisible="{Binding ShowCode}">
       <StackPanel Spacing="12">
         <TextBlock Text="{Binding PairingTitle}" Classes="panelTitle" TextWrapping="Wrap" />
         <TextBlock Text="{Binding Code}" Classes="code" AutomationProperties.Name="Pairing code" />
@@ -67,7 +81,7 @@
           <Button Grid.Column="2" Classes="subtle" HorizontalAlignment="Stretch" Content="Cancel" Command="{Binding CancelCommand}"
                   IsEnabled="{Binding !IsAnswering}" />
         </Grid>
-        <TextBlock Text="{Binding PairingStatus}" Classes="meta" />
+        <TextBlock Text="{Binding PairingStatus}" Classes="meta" IsVisible="{Binding IsAnswering}" />
       </StackPanel>
     </Border>
 

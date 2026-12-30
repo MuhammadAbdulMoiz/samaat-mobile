@@ -3,10 +3,14 @@
              xmlns:vm="using:Samaat.Mobile.ViewModels"
              xmlns:views="using:Samaat.Mobile.Views"
              xmlns:uilogo="using:Samaat.UI"
+             xmlns:ui="using:Samaat.UI.Controls"
              x:Class="Samaat.Mobile.Views.MainView"
              x:DataType="vm:MainViewModel"
              Classes="shell"
-             Classes.reduce-motion="{Binding ReduceMotion}">
+             Classes.reduce-motion="{Binding ReduceMotion}"
+             Classes.motion="{Binding !ReduceMotion}"
+             Classes.deeper="{Binding IsGoingDeeper}"
+             Classes.back="{Binding IsGoingBack}">
   <Grid x:Name="Root" RowDefinitions="Auto,Auto,*,Auto">
 
     <!-- Header -->
@@ -20,9 +24,9 @@
         <Image Source="{x:Static uilogo:Logo.Image}" Width="32" Height="32" Margin="0,0,8,0" IsVisible="{Binding ShowBrand}" AutomationProperties.Name="Samaat" />
         <TextBlock Grid.Column="1" Text="{Binding Title}" Classes="title" VerticalAlignment="Center" TextWrapping="Wrap" />
       </Grid>
-      <Button Grid.Column="2" Classes="icon" Command="{Binding RefreshCommand}" IsVisible="{Binding IsEarbuds}"
+      <Button Grid.Column="2" Classes="icon" Classes.working="{Binding RefreshCommand.IsRunning}" Command="{Binding RefreshCommand}" IsVisible="{Binding IsEarbuds}"
               AutomationProperties.Name="Refresh devices">
-        <PathIcon Data="{StaticResource Icon.Refresh}" />
+        <PathIcon Classes="turns" Data="{StaticResource Icon.Refresh}" />
       </Button>
     </Grid>
 
@@ -37,12 +41,12 @@
       </Grid>
     </Border>
 
-    <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
+    <ScrollViewer x:Name="Scroller" Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
       <StackPanel>
         <Panel Margin="16,4,16,24">
 
           <!-- Earbuds list -->
-          <ItemsControl ItemsSource="{Binding Devices}" IsVisible="{Binding ShowDeviceList}">
+          <ItemsControl Classes="page" ItemsSource="{Binding Devices}" IsVisible="{Binding ShowDeviceList}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
                 <StackPanel Spacing="12" />
@@ -53,8 +57,18 @@
                 <Button Classes="deviceRow" Command="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).OpenCommand}"
                         CommandParameter="{Binding}" AutomationProperties.Name="{Binding AccessibleText}">
                   <Grid ColumnDefinitions="Auto,*,Auto">
-                    <Border Classes="iconTile" VerticalAlignment="Center">
-                      <PathIcon Data="{StaticResource Icon.Headphones}" />
+                    <!-- The model's photo, Samaat's drawing of a pair of buds, or headphones for a headset -->
+                    <Border Classes="deviceThumb" VerticalAlignment="Center">
+                      <Panel>
+                        <Image Source="{Binding ArtworkImage}" IsVisible="{Binding HasArtworkImage}" Width="40" Height="40"
+                               Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality" />
+                        <StackPanel Orientation="Horizontal" Spacing="2" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding ShowDrawnBuds}">
+                          <ui:BudArt Piece="LeftBud" Height="28" />
+                          <ui:BudArt Piece="RightBud" Height="28" />
+                        </StackPanel>
+                        <PathIcon Data="{StaticResource Icon.Headphones}" Width="24" Height="24" Foreground="{DynamicResource Samaat.Muted}"
+                                  IsVisible="{Binding ShowDrawnHeadset}" />
+                      </Panel>
                     </Border>
                     <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center" Spacing="4">
                       <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
@@ -86,13 +100,13 @@
             </StackPanel>
           </Border>
 
-          <views:DeviceView DataContext="{Binding SelectedDevice}" IsVisible="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).ShowDevice}" />
+          <views:DeviceView Classes="page" DataContext="{Binding SelectedDevice}" IsVisible="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).ShowDevice}" />
 
-          <views:DiagnosticsView DataContext="{Binding Diagnostics}" IsVisible="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).ShowDiagnostics}" />
+          <views:DiagnosticsView Classes="page" DataContext="{Binding Diagnostics}" IsVisible="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).ShowDiagnostics}" />
 
-          <views:ComputerView DataContext="{Binding Computer}" IsVisible="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).IsComputer}" />
+          <views:ComputerView Classes="page" DataContext="{Binding Computer}" IsVisible="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).IsComputer}" />
 
-          <views:SettingsView DataContext="{Binding Settings}" IsVisible="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).IsSettings}" />
+          <views:SettingsView Classes="page" DataContext="{Binding Settings}" IsVisible="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).IsSettings}" />
         </Panel>
         <!-- Room as tall as the toast, so the last row can scroll clear of it instead of hiding under it -->
         <Border x:Name="ToastRoom" Height="{Binding #Toast.Bounds.Height}" IsVisible="{Binding HasMessage}" />

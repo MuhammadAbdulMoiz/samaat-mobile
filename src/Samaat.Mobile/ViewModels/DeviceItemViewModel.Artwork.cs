@@ -18,10 +18,15 @@ public sealed partial class DeviceItemViewModel
 
     /// <summary>The model photo inside the ring; null for the "?" looks.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasArtworkImage))]
+    [NotifyPropertyChangedFor(nameof(HasArtworkImage), nameof(ShowDrawnBuds), nameof(ShowDrawnHeadset))]
     public partial Bitmap? ArtworkImage { get; set; }
 
     public bool HasArtworkImage => ArtworkImage is not null;
+
+    /// <summary>The list row's picture when there's no photo: a drawn pair of buds, or headphones.</summary>
+    public bool ShowDrawnBuds => !HasArtworkImage && HasBuds;
+
+    public bool ShowDrawnHeadset => !HasArtworkImage && !HasBuds;
 
     /// <summary>Left bud, right bud and case photos, each with its own figure (the split look).</summary>
     [ObservableProperty]

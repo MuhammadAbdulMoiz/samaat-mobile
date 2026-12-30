@@ -88,7 +88,7 @@ public sealed partial class DeviceItemViewModel : ObservableObject, IDisposable
     // Connection on this phone
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowConnect), nameof(ShowDisconnect), nameof(AccessibleText), nameof(CanControlNoise), nameof(CanControlEq), nameof(CanControlHosts))]
+    [NotifyPropertyChangedFor(nameof(ShowConnect), nameof(ShowDisconnect), nameof(AccessibleText), nameof(CanControlNoise), nameof(CanControlEq), nameof(CanControlHosts), nameof(OutsideSound))]
     [NotifyCanExecuteChangedFor(nameof(RefreshBatteryCommand))]
     public partial bool IsConnected { get; set; }
 

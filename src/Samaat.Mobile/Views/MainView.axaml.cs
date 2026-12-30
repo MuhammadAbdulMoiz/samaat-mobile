@@ -1,7 +1,9 @@
+using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Platform;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using Samaat.Mobile.ViewModels;
 
 namespace Samaat.Mobile.Views;
@@ -14,7 +16,59 @@ public partial class MainView : UserControl
     private TopLevel? _topLevel;
     private IInsetsManager? _insets;
 
-    public MainView() => InitializeComponent();
+    private readonly Dictionary<string, double> _scrolled = [];
+    private MainViewModel? _viewModel;
+    private string _page = "";
+
+    public MainView()
+    {
+        InitializeComponent();
+        DataContextChanged += (_, _) => Attach();
+    }
+
+    private void Attach()
+    {
+        if (_viewModel is not null)
+        {
+            _viewModel.PropertyChanged -= OnViewModelChanged;
+        }
+
+        _viewModel = DataContext as MainViewModel;
+        _page = PageOf(_viewModel);
+        _scrolled.Clear();
+        if (_viewModel is not null)
+        {
+            _viewModel.PropertyChanged += OnViewModelChanged;
+        }
+    }
+
+    private static string PageOf(MainViewModel? viewModel) => viewModel switch
+    {
+        null => "",
+        { ShowDiagnostics: true } => "diagnostics",
+        { ShowDevice: true } => "device",
+        _ => viewModel.Tab.ToString(),
+    };
+
+    // One scroll viewer holds every page. A page opens at its top; going back returns to where you had scrolled.
+    private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        var page = PageOf(_viewModel);
+        if (page == _page)
+        {
+            return;
+        }
+
+        _scrolled[_page] = Scroller.Offset.Y;
+        _page = page;
+        var y = _viewModel!.IsGoingBack ? _scrolled.GetValueOrDefault(page) : 0;
+        Scroller.Offset = default;
+        if (y > 0)
+        {
+            // After layout: the page isn't as tall as it was until it has been measured again.
+            Dispatcher.UIThread.Post(() => Scroller.Offset = new Vector(0, y), DispatcherPriority.Loaded);
+        }
+    }
 
     // Android's back gesture goes back from a device page or tab before it leaves the app.
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)

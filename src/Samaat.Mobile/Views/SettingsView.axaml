@@ -93,6 +93,16 @@
             </Panel>
           </Button>
         </StackPanel>
+        <Grid ColumnDefinitions="Auto,*,Auto" MinHeight="{StaticResource Samaat.Mobile.Size.Touch}" Margin="0,8,0,0">
+          <Border Classes="optionIcon" VerticalAlignment="Center">
+            <PathIcon Data="{StaticResource Icon.Motion}" Width="16" Height="16" />
+          </Border>
+          <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center">
+            <TextBlock Text="Reduce motion" />
+            <TextBlock Text="Shows changes at once, without animation. Follows your phone until you change it." Classes="meta" TextWrapping="Wrap" />
+          </StackPanel>
+          <ToggleSwitch Grid.Column="2" IsChecked="{Binding ReduceMotion}" AutomationProperties.Name="Reduce motion" />
+        </Grid>
       </StackPanel>
     </Border>
 

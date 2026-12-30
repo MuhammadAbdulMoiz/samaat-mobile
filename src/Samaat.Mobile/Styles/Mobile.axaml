@@ -65,6 +65,18 @@
     <Setter Property="CornerRadius" Value="{StaticResource Samaat.Mobile.Radius.Panel}" />
     <Setter Property="Padding" Value="16" />
   </Style>
+  <!-- A quiet inset strip for a state or a question inside a panel -->
+  <Style Selector="Border.strip">
+    <Setter Property="Background" Value="{DynamicResource Samaat.Surface2}" />
+    <Setter Property="CornerRadius" Value="{StaticResource Samaat.Mobile.Radius.Control}" />
+    <Setter Property="Padding" Value="12" />
+  </Style>
+  <Style Selector="Border.deviceThumb">
+    <Setter Property="Width" Value="48" />
+    <Setter Property="Height" Value="48" />
+    <Setter Property="CornerRadius" Value="{StaticResource Samaat.Mobile.Radius.Control}" />
+    <Setter Property="Background" Value="{DynamicResource Samaat.Surface2}" />
+  </Style>
   <Style Selector="Border.row">
     <Setter Property="BorderBrush" Value="{DynamicResource Samaat.Border}" />
     <Setter Property="BorderThickness" Value="0,1,0,0" />
@@ -126,14 +138,14 @@
   </Style>
 
   <!-- Buttons: the touch target high -->
-  <Style Selector="Button.primary, Button.subtle, Button.ghost, Button.icon">
+  <Style Selector="Button.primary, Button.subtle, Button.danger, Button.ghost, Button.icon">
     <Setter Property="MinHeight" Value="{StaticResource Samaat.Mobile.Size.Touch}" />
     <Setter Property="CornerRadius" Value="{StaticResource Samaat.Mobile.Radius.Control}" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="FontSize" Value="{DynamicResource Samaat.Mobile.FontSize.Body}" />
   </Style>
-  <Style Selector="Button.primary, Button.subtle">
+  <Style Selector="Button.primary, Button.subtle, Button.danger">
     <Setter Property="Padding" Value="16,0" />
   </Style>
   <Style Selector="Button.primary /template/ ContentPresenter#PART_ContentPresenter">
@@ -155,6 +167,14 @@
   <Style Selector="Button.subtle:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.icon:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource Samaat.Key}" />
     <Setter Property="Foreground" Value="{DynamicResource Samaat.Text}" />
+  </Style>
+  <!-- A step that ends something, only ever beside a way out -->
+  <Style Selector="Button.danger /template/ ContentPresenter#PART_ContentPresenter, Button.danger:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.danger:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource Samaat.CriticalSoft}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Samaat.Critical}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Foreground" Value="{DynamicResource Samaat.Critical}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
   <Style Selector="Button.ghost">
     <Setter Property="Padding" Value="12,0" />
@@ -221,10 +241,40 @@
     <Setter Property="Foreground" Value="{DynamicResource Samaat.Text}" />
   </Style>
 
-  <!-- Switches are touch targets too -->
+  <!-- Switches: the desktop's, at touch size (a 48 x 28 track in a touch-high hit area). The knob moves by transform so it can slide. -->
   <Style Selector="ToggleSwitch">
     <Setter Property="MinHeight" Value="{StaticResource Samaat.Mobile.Size.Touch}" />
     <Setter Property="MinWidth" Value="{StaticResource Samaat.Mobile.Size.Touch}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="Transparent" MinHeight="{StaticResource Samaat.Mobile.Size.Touch}">
+          <Border Name="Track" Width="48" Height="28" VerticalAlignment="Center" CornerRadius="{StaticResource Samaat.Mobile.Radius.Switch}"
+                  BorderThickness="1" Background="Transparent" BorderBrush="{DynamicResource Samaat.Faint}">
+            <Panel Name="PART_MovingKnobs">
+              <Ellipse Name="Knob" Width="18" Height="18" Margin="4,0" HorizontalAlignment="Left" Fill="{DynamicResource Samaat.Muted}" />
+            </Panel>
+          </Border>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ToggleSwitch /template/ Ellipse#Knob">
+    <Setter Property="RenderTransform" Value="translateX(0px)" />
+  </Style>
+  <Style Selector="ToggleSwitch:checked /template/ Border#Track">
+    <Setter Property="Background" Value="{DynamicResource Samaat.Accent}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Samaat.Accent}" />
+  </Style>
+  <Style Selector="ToggleSwitch:checked /template/ Ellipse#Knob">
+    <Setter Property="RenderTransform" Value="translateX(20px)" />
+    <Setter Property="Fill" Value="{DynamicResource Samaat.OnAccent}" />
+  </Style>
+  <Style Selector="ToggleSwitch:focus-visible /template/ Border#Track">
+    <Setter Property="BorderBrush" Value="{DynamicResource Samaat.Text}" />
+  </Style>
+  <Style Selector="ToggleSwitch:disabled /template/ Border#Track">
+    <Setter Property="Opacity" Value="0.45" />
   </Style>
 
   <!-- Accent swatches in Settings (the desktop's, at touch size): a round target, a ring and a check on the chosen one -->
@@ -252,6 +302,10 @@
   <!-- Drop-downs are touch targets too -->
   <Style Selector="ComboBox">
     <Setter Property="MinHeight" Value="{StaticResource Samaat.Mobile.Size.Touch}" />
+    <Setter Property="MinWidth" Value="80" />
+    <Setter Property="Background" Value="{DynamicResource Samaat.Surface2}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Samaat.Border}" />
+    <Setter Property="CornerRadius" Value="{StaticResource Samaat.Mobile.Radius.Control}" />
   </Style>
   <Style Selector="ComboBoxItem">
     <Setter Property="MinHeight" Value="{StaticResource Samaat.Mobile.Size.Touch}" />
@@ -428,6 +482,41 @@
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="Padding" Value="0,4,0,0" />
   </Style>
+  <!-- Pages: into a device from the right, back out to the left, across to another tab with a short rise. Only the page
+       that arrives moves, so two are never on screen together. -->
+  <Style Selector=":is(UserControl).motion:not(.deeper):not(.back) :is(Control).page[IsVisible=True]">
+    <Style.Animations>
+      <Animation Duration="0:0:0.18" FillMode="Backward" Easing="0.23,1,0.32,1">
+        <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0" /><Setter Property="(ui:Motion.Rise)" Value="8" /></KeyFrame>
+        <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1" /><Setter Property="(ui:Motion.Rise)" Value="0" /></KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+  <Style Selector=":is(UserControl).motion.deeper :is(Control).page[IsVisible=True]">
+    <Style.Animations>
+      <Animation Duration="0:0:0.22" FillMode="Backward" Easing="0.23,1,0.32,1">
+        <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0" /><Setter Property="(ui:Motion.Slide)" Value="40" /></KeyFrame>
+        <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1" /><Setter Property="(ui:Motion.Slide)" Value="0" /></KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+  <Style Selector=":is(UserControl).motion.back :is(Control).page[IsVisible=True]">
+    <Style.Animations>
+      <Animation Duration="0:0:0.22" FillMode="Backward" Easing="0.23,1,0.32,1">
+        <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0" /><Setter Property="(ui:Motion.Slide)" Value="-40" /></KeyFrame>
+        <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1" /><Setter Property="(ui:Motion.Slide)" Value="0" /></KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+  <!-- Press feedback, as on the desktop: a slight shrink while held -->
+  <Style Selector=":is(UserControl).motion Button">
+    <Setter Property="Transitions">
+      <Transitions>
+        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.16" Easing="0.23,1,0.32,1" />
+      </Transitions>
+    </Setter>
+  </Style>
+
   <!-- Reduced motion (the phone's "Remove animations", a class on the root view: Android has no window). As on the
        desktop: values jump instead of gliding, the busy bar holds still at half opacity, presses don't shrink.
        Loaded after Artwork.axaml, so this wins over the ring's shared glide. -->

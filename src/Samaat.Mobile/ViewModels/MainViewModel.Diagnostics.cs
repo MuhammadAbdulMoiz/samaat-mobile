@@ -34,6 +34,7 @@ public sealed partial class MainViewModel
         }
 
         CloseDiagnostics();
+        LastMove = PageMove.Deeper;
         SelectedDevice = item;
         Diagnostics = new DeviceInfoViewModel(device, text => CopyToClipboard(text), _post, _runtime.Time, _runtime.Profiles.Match(device.Identity));
     }

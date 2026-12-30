@@ -40,15 +40,13 @@ public sealed partial class DeviceItemViewModel
 
     private void RefreshNoise()
     {
-        NoiseModes.Clear();
         if (_noise is null)
         {
             return;
         }
 
-        foreach (var mode in NoiseControlPresentation.OrderedModes(_noise.Options))
-        {
-            NoiseModes.Add(new OptionViewModel(
+        OptionViewModel.Update(NoiseModes, [.. NoiseControlPresentation.OrderedModes(_noise.Options)
+            .Select(mode => new OptionViewModel(
                 NoiseControlPresentation.Label(mode),
                 NoiseControlPresentation.Description(mode),
                 _noise.Current.Mode == mode,
@@ -59,30 +57,30 @@ public sealed partial class DeviceItemViewModel
                     NoiseMode.Adaptive => "Icon.Adaptive",
                     NoiseMode.Transparency => "Icon.Transparency",
                     _ => "Icon.CircleOff",
-                }));
-        }
+                }))]);
 
         NoiseStatusText = _noise.Current.Mode == NoiseMode.Off
             ? "Noise control is off"
             : $"{NoiseControlPresentation.Label(_noise.Current.Mode)} is on";
+        OnPropertyChanged(nameof(OutsideSound));
         ApplyNoiseLevels(_noise);
     }
+
+    /// <summary>How much of the outside world the earbuds let in, for the rings behind them (the desktop's picture).</summary>
+    public double OutsideSound => NoiseControlPresentation.OutsideSound(IsConnected ? _noise?.Current.Mode : null);
 
     [ObservableProperty]
     public partial string NoiseStatusText { get; set; } = "";
 
     private void RefreshEq()
     {
-        EqPresets.Clear();
         if (_eq is null)
         {
             return;
         }
 
-        foreach (var preset in _eq.Presets)
-        {
-            EqPresets.Add(new OptionViewModel(preset.Name, null, _eq.CurrentPresetId == preset.Id, () => SetAsync(ct => _eq.SetPresetAsync(preset.Id, ct))));
-        }
+        OptionViewModel.Update(EqPresets, [.. _eq.Presets.Select(preset =>
+            new OptionViewModel(preset.Name, null, _eq.CurrentPresetId == preset.Id, () => SetAsync(ct => _eq.SetPresetAsync(preset.Id, ct))))]);
     }
 
     private async Task SetAsync(Func<CancellationToken, Task<CommandResult>> command)

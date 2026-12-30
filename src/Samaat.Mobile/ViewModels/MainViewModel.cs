@@ -7,6 +7,14 @@ using Samaat.Mobile.Runtime;
 
 namespace Samaat.Mobile.ViewModels;
 
+/// <summary>A page change, as the phone's own apps show it: into a page, back out of it, or across to another tab.</summary>
+public enum PageMove
+{
+    Across,
+    Deeper,
+    Back,
+}
+
 public enum MobileTab
 {
     Earbuds,
@@ -31,17 +39,34 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Settings = new SettingsViewModel(runtime.Settings, ThemePolicy.Apply, AccentPalette.Apply, runtime.Alerts, runtime.Platform.RequestNotificationPermissionAsync, _post);
         _runtime.Registry.DevicesChanged += (_, _) => _post(SyncDevices);
         _runtime.Audio.Changed += (_, _) => _post(RefreshBanner);
+        Settings.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SettingsViewModel.ReduceMotion))
+            {
+                ReduceMotion = Settings.ReduceMotion;
+            }
+        };
         SyncDevices();
         RefreshBanner();
         RefreshMotion();
+        ReduceMotion = Settings.ReduceMotion;
     }
 
-    /// <summary>The phone asks for no animations: the view stops the ring's glide, the busy sweep and the press scale.</summary>
+    /// <summary>No animations, because the phone or the person asked: pages switch at once, and nothing glides or shrinks.</summary>
     [ObservableProperty]
     public partial bool ReduceMotion { get; set; }
 
     /// <summary>Reads the phone's animation setting again (the Android activity calls this on resume).</summary>
-    public void RefreshMotion() => ReduceMotion = _runtime.Platform.PrefersReducedMotion;
+    public void RefreshMotion() => Settings.FollowPhoneMotion(_runtime.Platform.PrefersReducedMotion);
+
+    /// <summary>Which way the last page change went, so a page opens from the side it lies on and leaves the way it came.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsGoingDeeper), nameof(IsGoingBack))]
+    public partial PageMove LastMove { get; private set; }
+
+    public bool IsGoingDeeper => LastMove == PageMove.Deeper;
+
+    public bool IsGoingBack => LastMove == PageMove.Back;
 
     /// <summary>Asks for notification permission again if it is on and the phone had no screen to ask from (the activity calls this on resume).</summary>
     public void CheckNotificationPermission() => Settings.CheckNotificationPermission();
@@ -122,19 +147,28 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void ShowEarbuds()
     {
+        // The Earbuds key also leaves a device page, which is a step back, not across.
+        LastMove = Tab == MobileTab.Earbuds ? PageMove.Back : PageMove.Across;
         Tab = MobileTab.Earbuds;
         SelectedDevice = null;
     }
 
     [RelayCommand]
-    private void ShowComputer() => Tab = MobileTab.Computer;
+    private void ShowComputer() => GoAcross(MobileTab.Computer);
 
     [RelayCommand]
-    private void ShowSettings() => Tab = MobileTab.Settings;
+    private void ShowSettings() => GoAcross(MobileTab.Settings);
+
+    private void GoAcross(MobileTab tab)
+    {
+        LastMove = PageMove.Across;
+        Tab = tab;
+    }
 
     [RelayCommand]
     private void Open(DeviceItemViewModel device)
     {
+        LastMove = PageMove.Deeper;
         Tab = MobileTab.Earbuds;
         SelectedDevice = device;
     }
@@ -142,6 +176,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>Back from a device page. Returns false when there is nowhere to go back to (Android then leaves the app).</summary>
     public bool GoBack()
     {
+        LastMove = CanGoBack ? PageMove.Back : PageMove.Across;
         if (Diagnostics is not null)
         {
             CloseDiagnostics();
@@ -243,7 +278,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         foreach (var device in current.Where(d => Devices.All(vm => vm.Device != d)))
         {
-            Devices.Add(new DeviceItemViewModel(device, _runtime, _post, ShowMessage, () => Tab = MobileTab.Computer, () => OpenDiagnostics(device)));
+            Devices.Add(new DeviceItemViewModel(device, _runtime, _post, ShowMessage, () => GoAcross(MobileTab.Computer), () => OpenDiagnostics(device)));
         }
 
         OnPropertyChanged(nameof(HasDevices));
