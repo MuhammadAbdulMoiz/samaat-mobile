@@ -28,7 +28,7 @@ public sealed record BatterySummary(
     public static BatterySummary From(BatteryState? state, bool isConnected, BatteryAlertPolicy policy, string? noBattery = null)
     {
         var current = state ?? BatteryState.Empty;
-        var cells = Order.Select(current.Get).OfType<BatteryReading>().Select(r => new BatteryCellViewModel(r, policy)).ToList();
+        var cells = Order.Select(current.Get).OfType<BatteryReading>().Select(r => new BatteryCellViewModel(r, policy, isConnected)).ToList();
         var summary = current.SummaryPercent;
 
         // The most urgent bud (or the single level) decides the alert; the case only counts when the policy includes it.
@@ -66,6 +66,11 @@ public sealed record BatterySummary(
             return cells.Any(c => c.HasLevel) ? "Left, right and case aren't reported for this device"
                 : isConnected ? "Waiting for a reading"
                 : "Connect the earbuds to read their battery";
+        }
+
+        if (!isConnected && cells.Any(c => c.HasLevel))
+        {
+            return "The last levels this phone read";
         }
 
         static string Name(BatteryComponent c) => c switch

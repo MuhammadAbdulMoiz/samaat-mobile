@@ -84,12 +84,26 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     public string EmptyText => _runtime.Platform.Words.NoEarbuds;
 
+    public IReadOnlyList<GuideStep> EmptySteps => _runtime.Platform.Words.EarbudSteps;
+
+    public string OpenSettingsText => _runtime.Platform.Words.OpenSettings;
+
+    /// <summary>Nothing to list because Bluetooth is off or not allowed: the page itself says so, instead of a strip over nothing.</summary>
+    public bool ShowBlocked => IsEarbuds && SelectedDevice is null && !HasDevices && HasBanner;
+
+    /// <summary>The same words as the strip, set as a heading.</summary>
+    public string? BlockedText => BannerText?.TrimEnd('.');
+
+    public string BlockedHint => _runtime.Audio.Blocker is null ? "Turn it on to see your earbuds here" : "Your earbuds show up here after that";
+
+    public bool ShowBanner => HasBanner && !ShowBlocked;
+
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsEarbuds), nameof(IsComputer), nameof(IsSettings), nameof(ShowDeviceList), nameof(ShowDevice), nameof(ShowDiagnostics), nameof(ShowEmpty), nameof(Title), nameof(CanGoBack), nameof(ShowBrand))]
+    [NotifyPropertyChangedFor(nameof(IsEarbuds), nameof(IsComputer), nameof(IsSettings), nameof(ShowDeviceList), nameof(ShowDevice), nameof(ShowDiagnostics), nameof(ShowEmpty), nameof(ShowBlocked), nameof(ShowBanner), nameof(Title), nameof(HasLongTitle), nameof(CanGoBack), nameof(ShowBrand))]
     public partial MobileTab Tab { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowDeviceList), nameof(ShowDevice), nameof(ShowDiagnostics), nameof(ShowEmpty), nameof(Title), nameof(CanGoBack), nameof(ShowBrand))]
+    [NotifyPropertyChangedFor(nameof(ShowDeviceList), nameof(ShowDevice), nameof(ShowDiagnostics), nameof(ShowEmpty), nameof(ShowBlocked), nameof(ShowBanner), nameof(Title), nameof(HasLongTitle), nameof(CanGoBack), nameof(ShowBrand))]
     public partial DeviceItemViewModel? SelectedDevice { get; set; }
 
     public bool IsEarbuds => Tab == MobileTab.Earbuds;
@@ -109,11 +123,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>The brand mark sits beside "Samaat" on the home screen only, as in the desktop sidebar.</summary>
     public bool ShowBrand => IsEarbuds && SelectedDevice is null;
 
+    /// <summary>A name that would fill the header with four lines is set smaller, so the page under it stays in view.</summary>
+    public bool HasLongTitle => Title.Length > 24;
+
     public string Title => ShowDiagnostics ? "Diagnostics" : ShowDevice ? SelectedDevice!.Name : IsComputer ? "Computer" : IsSettings ? "Settings" : "Samaat";
 
     /// <summary>Something stops Samaat working (a permission, Bluetooth off), with a button that fixes it.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasBanner), nameof(ShowEmpty))]
+    [NotifyPropertyChangedFor(nameof(HasBanner), nameof(BlockedText), nameof(BlockedHint), nameof(ShowEmpty), nameof(ShowBlocked), nameof(ShowBanner))]
     public partial string? BannerText { get; set; }
 
     [ObservableProperty]
@@ -300,6 +317,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(HasDevices));
         OnPropertyChanged(nameof(ShowDeviceList));
         OnPropertyChanged(nameof(ShowEmpty));
+        OnPropertyChanged(nameof(ShowBlocked));
+        OnPropertyChanged(nameof(ShowBanner));
     }
 
     private DeviceItemViewModel NewItem(IEarbudDevice device) =>

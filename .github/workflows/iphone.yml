@@ -58,6 +58,7 @@ jobs:
           path: artifacts/screenshots
 
       - name: Build for a real iPhone, unsigned
+        if: ${{ !cancelled() }}
         # Whoever installs it signs it with their own Apple account (docs/IPHONE.md), so no key is kept here.
         run: |
           dotnet build src/Samaat.iOS/Samaat.iOS.csproj -c Release -r ios-arm64 -p:EnableCodeSigning=false
@@ -72,6 +73,7 @@ jobs:
           plutil -p "Payload/Samaat.iOS.app/Info.plist"
           ls "Payload/Samaat.iOS.app" "Payload/Samaat.iOS.app/Frameworks"
       - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
         with:
           name: samaat-iphone
           path: artifacts/ipa/samaat-iphone-unsigned.ipa

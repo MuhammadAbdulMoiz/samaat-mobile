@@ -30,7 +30,11 @@ internal static class IosHost
         // The simulator has no Bluetooth: show the simulated earbuds there, unless asked for the real thing.
         if (ObjCRuntime.Runtime.Arch == ObjCRuntime.Arch.SIMULATOR && Environment.GetEnvironmentVariable("SAMAAT_REAL") is null)
         {
+#if SELF_CHECK
+            return SelfCheck.CreateRuntime();
+#else
             return SimulatedMobile.Create(platform: new NoMobilePlatform { Words = PhoneWording.IPhone });
+#endif
         }
 
         // Library, not Documents: these are the app's own files, not the person's.

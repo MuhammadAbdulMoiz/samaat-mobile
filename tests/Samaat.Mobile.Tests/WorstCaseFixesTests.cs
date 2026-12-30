@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -87,7 +88,10 @@ public sealed class WorstCaseFixesTests : IAsyncDisposable
         Settle();
 
         var panel = window.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "EmptyState");
-        Assert.True(panel.Bounds.Height < 300, $"the empty state is {panel.Bounds.Height:0} px tall");
+        var button = panel.GetVisualDescendants().OfType<Button>().Single();
+        var below = panel.Bounds.Height - button.TranslatePoint(new Point(0, button.Bounds.Height), panel)!.Value.Y;
+        Assert.True(below <= 24, $"{below:0} px are left empty under the button");
+        Assert.True(panel.TranslatePoint(new Point(0, panel.Bounds.Height), window)!.Value.Y < 892 - 64, "the whole panel fits above the tabs");
         window.Close();
     }
 

@@ -1,9 +1,11 @@
 #if SELF_CHECK
 using System.Net;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Samaat.Core.Commands;
 using Samaat.Core.Drivers;
 using Samaat.Core.Profiles;
+using Samaat.Core.Settings;
 using Samaat.Drivers;
 using Samaat.Handoff;
 using Samaat.Handoff.Discovery;
@@ -11,6 +13,8 @@ using Samaat.Handoff.Moving;
 using Samaat.Handoff.Protocol;
 using Samaat.Handoff.Storage;
 using Samaat.Mobile;
+using Samaat.Mobile.Diagnostics;
+using Samaat.Mobile.Runtime;
 using Samaat.Mobile.Simulation;
 using Samaat.Mobile.ViewModels;
 using Samaat.Platform.Apple;
@@ -32,24 +36,82 @@ internal static class SelfCheck
         Task.Run(RunAsync);
         if (Environment.GetEnvironmentVariable("SAMAAT_PAGE") is { } page)
         {
-            DispatcherTimer.RunOnce(() => Open(page), TimeSpan.FromSeconds(4));
+            DispatcherTimer.RunOnce(() => OpenAsync(page).Observe("Opening the page to photograph"), TimeSpan.FromSeconds(4));
         }
     }
 
-    private static void Open(string page)
+    /// <summary>
+    /// The simulated earbuds, and on the computer's pages a computer inside the app to pair with.
+    /// </summary>
+    public static MobileRuntime CreateRuntime()
+    {
+        var page = Environment.GetEnvironmentVariable("SAMAAT_PAGE") ?? "";
+        var bus = new InMemoryBeaconBus();
+        if (page.Contains("nearby", StringComparison.Ordinal) || page.Contains("code", StringComparison.Ordinal) || page.Contains("paired", StringComparison.Ordinal))
+        {
+            var there = new SimulatorDeviceSource(TimeSpan.FromSeconds(2));
+            _computer = new PhoneLinkHost(new PeerStore(null),
+                new PhoneLinkHostOptions("Desk PC") { BindAddress = IPAddress.Loopback, Port = 0, BeaconInterval = TimeSpan.FromMilliseconds(500) },
+                () => there.Devices, bus.CreateSender());
+            _computer.PairingRequested += (_, r) => _asked.TrySetResult(r);
+            _computer.Start();
+            _computer.OpenPairing();
+        }
+
+        var scenario = page.Contains("empty", StringComparison.Ordinal) ? SimulatorScenario.Empty
+            : page.Contains("worst", StringComparison.Ordinal) ? SimulatorScenario.WorstCase : SimulatorScenario.Demo;
+        return SimulatedMobile.Create(bus.CreateListener(), scenario: scenario, platform: new NoMobilePlatform { Words = PhoneWording.IPhone });
+    }
+
+    private static PhoneLinkHost? _computer;
+    private static readonly TaskCompletionSource<PairingRequest> _asked = new();
+
+    /// <param name="page">Words joined by "-": the page, then what to do on it ("device-light-down").</param>
+    private static async Task OpenAsync(string page)
     {
         var shell = MobileApp.Shell!;
-        switch (page)
+        foreach (var step in page.Split('-'))
         {
-            case "computer":
-                shell.ShowComputerCommand.Execute(null);
-                break;
-            case "settings":
-                shell.ShowSettingsCommand.Execute(null);
-                break;
-            case "device":
-                shell.OpenCommand.Execute(shell.Devices[0]);
-                break;
+            switch (step)
+            {
+                case "computer":
+                    shell.ShowComputerCommand.Execute(null);
+                    break;
+                case "settings":
+                    shell.ShowSettingsCommand.Execute(null);
+                    break;
+                case "device":
+                    shell.OpenCommand.Execute(shell.Devices[0]);
+                    break;
+                case "light":
+                    shell.Settings.SetThemeCommand.Execute(ThemeChoice.Light);
+                    break;
+                case "code":
+                    shell.ShowComputerCommand.Execute(null);
+                    await UntilAsync(() => shell.Computer.HasNearby);
+                    await shell.Computer.Nearby[0].PairCommand.ExecuteAsync(null);
+                    break;
+                case "paired":
+                    var accepted = (await _asked.Task.WaitAsync(TimeSpan.FromSeconds(10))).AcceptAsync();
+                    await shell.Computer.ConfirmCommand.ExecuteAsync(null);
+                    await accepted;
+                    await UntilAsync(() => shell.Computer.IsOnline);
+                    shell.DismissMessageCommand.Execute(null);
+                    break;
+                case "down":
+                    await Task.Delay(1500);
+                    var root = (Avalonia.Application.Current!.ApplicationLifetime as Avalonia.Controls.ApplicationLifetimes.ISingleViewApplicationLifetime)!.MainView!;
+                    root.GetVisualDescendants().OfType<Avalonia.Controls.ScrollViewer>().First(s => s.Name == "Scroller").ScrollToEnd();
+                    break;
+            }
+        }
+    }
+
+    private static async Task UntilAsync(Func<bool> condition)
+    {
+        for (var i = 0; i < 100 && !condition(); i++)
+        {
+            await Task.Delay(100);
         }
     }
 

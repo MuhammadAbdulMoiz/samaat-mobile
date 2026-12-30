@@ -323,7 +323,8 @@ public sealed class AppleDeviceTests : IAsyncLifetime
         Assert.Equal(words.NotificationsOff, main.Settings.NotificationsDeniedText);
         Assert.Equal(words.Moving, main.Computer.MovingText);
         Assert.Equal(words.NoBattery, BatterySummary.From(null, true, new BatteryAlertPolicy(), words.NoBattery).Caption);
-        Assert.All(new[] { words.NoEarbuds, words.NoBattery, words.NoNoiseControl, words.NotificationsOff, words.Moving },
+        Assert.Equal(words.EarbudSteps, main.EmptySteps);
+        Assert.All(new[] { words.NoEarbuds, words.OpenSettings, words.MovingIsFor, words.NoBattery, words.NoNoiseControl, words.NotificationsOff, words.Moving },
             text => Assert.DoesNotContain("Android", text, StringComparison.Ordinal));
     }
 }

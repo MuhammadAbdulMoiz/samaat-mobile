@@ -8,62 +8,70 @@
   <!-- The desktop's settings page at phone width: a panel per topic, the same words -->
   <StackPanel Spacing="16">
     <Border Classes="alert critical" IsVisible="{Binding HasError}">
-      <StackPanel Orientation="Horizontal" Spacing="8">
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
         <PathIcon Data="{StaticResource Icon.Warning}" Width="14" Height="14" VerticalAlignment="Top" Margin="0,2,0,0" />
-        <TextBlock Text="{Binding ErrorText}" TextWrapping="Wrap" FontWeight="SemiBold" MaxWidth="300" />
-      </StackPanel>
+        <TextBlock Grid.Column="1" Text="{Binding ErrorText}" TextWrapping="Wrap" FontWeight="SemiBold" />
+      </Grid>
     </Border>
     <Border Classes="panel">
       <StackPanel Spacing="8">
-        <StackPanel Spacing="2" Margin="0,0,0,4">
-          <TextBlock Text="Appearance" Classes="panelTitle" />
-          <TextBlock Text="How Samaat looks" Classes="meta" />
-        </StackPanel>
-        <Grid ColumnDefinitions="Auto,*" MinHeight="{StaticResource Samaat.Mobile.Size.Touch}">
-          <Border Classes="optionIcon" VerticalAlignment="Center">
-            <PathIcon Data="{StaticResource Icon.Theme}" Width="16" Height="16" />
-          </Border>
-          <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
-            <TextBlock Text="Mode" />
-            <TextBlock Text="Follow your phone, or pick one" Classes="meta" TextWrapping="Wrap" />
-          </StackPanel>
-        </Grid>
-        <StackPanel Spacing="4">
-          <Button Classes="option" Classes.selected="{Binding IsSystemTheme}" Command="{Binding SetThemeCommand}"
+        <TextBlock Text="Look" Classes="panelTitle" Margin="0,0,0,4" />
+        <!-- The three modes side by side, each a small picture of itself -->
+        <UniformGrid Rows="1" Margin="-4,0">
+          <Button Classes="themeTile" Classes.selected="{Binding IsSystemTheme}" Command="{Binding SetThemeCommand}"
                   CommandParameter="{x:Static set:ThemeChoice.System}" AutomationProperties.Name="System">
-            <Grid ColumnDefinitions="*,Auto">
-              <TextBlock Text="System" FontWeight="SemiBold" VerticalAlignment="Center" />
-              <PathIcon Grid.Column="1" Data="{StaticResource Icon.Check}" Width="14" Height="14" VerticalAlignment="Center"
-                        Foreground="{DynamicResource Samaat.Accent}" IsVisible="{Binding IsSystemTheme}" />
-            </Grid>
+            <StackPanel Spacing="8">
+              <Border Classes="themeSketch">
+              <Grid ColumnDefinitions="*,*">
+                <ThemeVariantScope RequestedThemeVariant="Light">
+                  <Grid RowDefinitions="*,*" Background="{DynamicResource Samaat.Bg}">
+                    <Border Background="{DynamicResource Samaat.Surface2}" CornerRadius="{StaticResource Samaat.Radius.Hairline}" Margin="8,8,8,4" />
+                    <Border Grid.Row="1" Background="{DynamicResource Samaat.Accent}" CornerRadius="{StaticResource Samaat.Radius.Hairline}" Margin="8,4,16,16" />
+                  </Grid>
+                </ThemeVariantScope>
+                <ThemeVariantScope Grid.Column="1" RequestedThemeVariant="Dark">
+                  <Grid RowDefinitions="*,*" Background="{DynamicResource Samaat.Bg}">
+                    <Border Background="{DynamicResource Samaat.Surface2}" CornerRadius="{StaticResource Samaat.Radius.Hairline}" Margin="8,8,8,4" />
+                    <Border Grid.Row="1" Background="{DynamicResource Samaat.Accent}" CornerRadius="{StaticResource Samaat.Radius.Hairline}" Margin="8,4,16,16" />
+                  </Grid>
+                </ThemeVariantScope>
+              </Grid>
+              </Border>
+              <TextBlock Text="System" FontWeight="SemiBold" HorizontalAlignment="Center" />
+            </StackPanel>
           </Button>
-          <Button Classes="option" Classes.selected="{Binding IsLightTheme}" Command="{Binding SetThemeCommand}"
+          <Button Classes="themeTile" Classes.selected="{Binding IsLightTheme}" Command="{Binding SetThemeCommand}"
                   CommandParameter="{x:Static set:ThemeChoice.Light}" AutomationProperties.Name="Light">
-            <Grid ColumnDefinitions="*,Auto">
-              <TextBlock Text="Light" FontWeight="SemiBold" VerticalAlignment="Center" />
-              <PathIcon Grid.Column="1" Data="{StaticResource Icon.Check}" Width="14" Height="14" VerticalAlignment="Center"
-                        Foreground="{DynamicResource Samaat.Accent}" IsVisible="{Binding IsLightTheme}" />
-            </Grid>
+            <StackPanel Spacing="8">
+              <Border Classes="themeSketch">
+              <ThemeVariantScope RequestedThemeVariant="Light">
+                  <Grid RowDefinitions="*,*" Background="{DynamicResource Samaat.Bg}">
+                    <Border Background="{DynamicResource Samaat.Surface2}" CornerRadius="{StaticResource Samaat.Radius.Hairline}" Margin="8,8,20,4" />
+                    <Border Grid.Row="1" Background="{DynamicResource Samaat.Accent}" CornerRadius="{StaticResource Samaat.Radius.Hairline}" Margin="8,4,32,16" />
+                  </Grid>
+              </ThemeVariantScope>
+              </Border>
+              <TextBlock Text="Light" FontWeight="SemiBold" HorizontalAlignment="Center" />
+            </StackPanel>
           </Button>
-          <Button Classes="option" Classes.selected="{Binding IsDarkTheme}" Command="{Binding SetThemeCommand}"
+          <Button Classes="themeTile" Classes.selected="{Binding IsDarkTheme}" Command="{Binding SetThemeCommand}"
                   CommandParameter="{x:Static set:ThemeChoice.Dark}" AutomationProperties.Name="Dark">
-            <Grid ColumnDefinitions="*,Auto">
-              <TextBlock Text="Dark" FontWeight="SemiBold" VerticalAlignment="Center" />
-              <PathIcon Grid.Column="1" Data="{StaticResource Icon.Check}" Width="14" Height="14" VerticalAlignment="Center"
-                        Foreground="{DynamicResource Samaat.Accent}" IsVisible="{Binding IsDarkTheme}" />
-            </Grid>
+            <StackPanel Spacing="8">
+              <Border Classes="themeSketch">
+              <ThemeVariantScope RequestedThemeVariant="Dark">
+                  <Grid RowDefinitions="*,*" Background="{DynamicResource Samaat.Bg}">
+                    <Border Background="{DynamicResource Samaat.Surface2}" CornerRadius="{StaticResource Samaat.Radius.Hairline}" Margin="8,8,20,4" />
+                    <Border Grid.Row="1" Background="{DynamicResource Samaat.Accent}" CornerRadius="{StaticResource Samaat.Radius.Hairline}" Margin="8,4,32,16" />
+                  </Grid>
+              </ThemeVariantScope>
+              </Border>
+              <TextBlock Text="Dark" FontWeight="SemiBold" HorizontalAlignment="Center" />
+            </StackPanel>
           </Button>
-        </StackPanel>
-        <Grid ColumnDefinitions="Auto,*" MinHeight="{StaticResource Samaat.Mobile.Size.Touch}" Margin="0,8,0,0">
-          <Border Classes="optionIcon" VerticalAlignment="Center">
-            <PathIcon Data="{StaticResource Icon.Palette}" Width="16" Height="16" />
-          </Border>
-          <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
-            <TextBlock Text="Accent" />
-            <TextBlock Text="Used for charge, selection and focus" Classes="meta" TextWrapping="Wrap" />
-          </StackPanel>
-        </Grid>
-        <StackPanel Orientation="Horizontal" Spacing="8" Margin="44,0,0,0">
+        </UniformGrid>
+        <Grid ColumnDefinitions="*,Auto" MinHeight="{StaticResource Samaat.Mobile.Size.Touch}" Margin="0,12,0,0">
+          <TextBlock Text="Accent" VerticalAlignment="Center" />
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
           <Button Classes="swatch" Classes.selected="{Binding IsLimeAccent}" AutomationProperties.Name="Lime"
                   Command="{Binding SetAccentCommand}" CommandParameter="{x:Static set:AccentChoice.Lime}">
             <Panel>
@@ -92,7 +100,8 @@
               <PathIcon Classes="swatchCheck" Data="{StaticResource Icon.Check}" IsVisible="{Binding IsMonoAccent}" />
             </Panel>
           </Button>
-        </StackPanel>
+          </StackPanel>
+        </Grid>
         <Grid ColumnDefinitions="Auto,*,Auto" MinHeight="{StaticResource Samaat.Mobile.Size.Touch}" Margin="0,8,0,0">
           <Border Classes="optionIcon" VerticalAlignment="Center">
             <PathIcon Data="{StaticResource Icon.Motion}" Width="16" Height="16" />
@@ -108,10 +117,7 @@
 
     <Border Classes="panel">
       <StackPanel Spacing="8">
-        <StackPanel Spacing="2" Margin="0,0,0,4">
-          <TextBlock Text="Battery alerts" Classes="panelTitle" />
-          <TextBlock Text="When Samaat warns you about a low battery" Classes="meta" />
-        </StackPanel>
+        <TextBlock Text="Battery alerts" Classes="panelTitle" Margin="0,0,0,4" />
         <Grid ColumnDefinitions="Auto,*,Auto" MinHeight="{StaticResource Samaat.Mobile.Size.Touch}">
           <Border Classes="optionIcon" VerticalAlignment="Center">
             <PathIcon Data="{StaticResource Icon.BatteryWarning}" Width="16" Height="16" />
@@ -145,7 +151,7 @@
             <PathIcon Data="{StaticResource Icon.BatteryCharge}" Width="16" Height="16" />
           </Border>
           <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center">
-            <TextBlock Text="Include the charging case" />
+            <TextBlock Text="Include the charging case" TextWrapping="Wrap" />
             <TextBlock Text="A low case is less urgent than low buds, so it is off by default" Classes="meta" TextWrapping="Wrap" />
           </StackPanel>
           <ToggleSwitch Grid.Column="2" IsChecked="{Binding IncludeCase}" AutomationProperties.Name="Include the charging case" />
@@ -155,7 +161,7 @@
             <PathIcon Data="{StaticResource Icon.Bell}" Width="16" Height="16" />
           </Border>
           <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center">
-            <TextBlock Text="System notifications" />
+            <TextBlock Text="System notifications" TextWrapping="Wrap" />
             <TextBlock Text="Also show battery alerts as system notifications" Classes="meta" TextWrapping="Wrap" />
             <TextBlock Text="{Binding NotificationsDeniedText}" Classes="meta" TextWrapping="Wrap" IsVisible="{Binding NotificationsDenied}" />
           </StackPanel>
@@ -172,12 +178,14 @@
           <TextBlock Text="{Binding VersionText}" Classes="meta" />
           <TextBlock Text="A companion for Bluetooth earbuds from any brand" Classes="meta" TextWrapping="Wrap" />
           <TextBlock Text="{Binding LicenceNotice}" Classes="meta" TextWrapping="Wrap" Margin="0,8,0,0" />
-          <StackPanel Orientation="Horizontal" Spacing="12">
-            <HyperlinkButton Content="Licence" NavigateUri="{Binding LicenceUri}" Padding="0" MinHeight="{StaticResource Samaat.Mobile.Size.Touch}"
-                             Foreground="{DynamicResource Samaat.Accent}" AutomationProperties.Name="Read the GNU GPL v3 licence" />
-            <HyperlinkButton Content="Source code" NavigateUri="{Binding SourceUri}" Padding="0" MinHeight="{StaticResource Samaat.Mobile.Size.Touch}"
-                             Foreground="{DynamicResource Samaat.Accent}" AutomationProperties.Name="Open Samaat's source code" />
-          </StackPanel>
+          <WrapPanel Margin="0,12,0,0">
+            <HyperlinkButton Classes="quiet" NavigateUri="{Binding LicenceUri}" Margin="0,0,8,8" AutomationProperties.Name="Read the GNU GPL v3 licence">
+              <TextBlock Text="Licence" TextDecorations="{x:Null}" Foreground="{DynamicResource Samaat.Text}" />
+            </HyperlinkButton>
+            <HyperlinkButton Classes="quiet" NavigateUri="{Binding SourceUri}" Margin="0,0,0,8" AutomationProperties.Name="Open Samaat's source code">
+              <TextBlock Text="Source code" TextDecorations="{x:Null}" Foreground="{DynamicResource Samaat.Text}" />
+            </HyperlinkButton>
+          </WrapPanel>
         </StackPanel>
       </Grid>
     </Border>

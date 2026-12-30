@@ -96,8 +96,6 @@ public sealed partial class DeviceItemViewModel
             Battery.Add(cell);
         }
 
-        Pieces = [.. new[] { BatteryComponent.Left, BatteryComponent.Right, BatteryComponent.Case }
-            .Select(c => new PieceFigureViewModel(c, state?.Get(c)))];
         ApplyLook();
 
         SummaryLabel = summary.Label;

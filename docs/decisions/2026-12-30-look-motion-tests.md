@@ -1,6 +1,6 @@
 # The phone app: movement, one picture per move, and Forget asks first, 2026-12-30
 
-**Status:** branch `claude/samaat-improvements`, into `main`. Needs samaat.io's branch of the same name merged into `dev` first (the submodule points at it). · **Date:** 2026-12-30
+**Status:** branch `claude/samaat-improvements`, into `main`. Needs samaat.io's branch of the same name merged into `dev` first (the submodule points at it). · **Date:** 2026-12-30 · Followed by [the second look](2026-12-30-second-look.md).
 
 The shared part (phone link order, checked text, the drawn earbuds, the movement styles) is in samaat.io's record, `docs/decisions/2026-12-30-phone-link-look-motion.md`. This is what changed on the phone.
 

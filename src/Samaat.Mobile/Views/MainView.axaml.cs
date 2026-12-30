@@ -63,6 +63,10 @@ public partial class MainView : UserControl
         _page = page;
         var y = _viewModel!.IsGoingBack ? _scrolled.GetValueOrDefault(page) : 0;
         Scroller.Offset = default;
+
+        // The page's movement starts once the page exists: building it can take longer than the movement lasts.
+        Classes.Set("arriving", true);
+        Dispatcher.UIThread.Post(() => Classes.Set("arriving", false), DispatcherPriority.Background);
         if (y > 0)
         {
             // After layout: the page isn't as tall as it was until it has been measured again.

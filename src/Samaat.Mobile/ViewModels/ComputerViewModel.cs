@@ -1,8 +1,10 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Samaat.Core.Devices;
 using Samaat.Handoff;
 using Samaat.Handoff.Pairing;
+using Samaat.Handoff.Protocol;
 using Samaat.Mobile.Diagnostics;
 using Samaat.Mobile.Runtime;
 
@@ -69,7 +71,7 @@ public sealed partial class ComputerViewModel : ObservableObject, IDisposable
     /// <summary>What to know before moving earbuds from this phone.</summary>
     public string MovingText => _runtime.Platform.Words.Moving;
 
-    public string HowToText => "On the computer, open Samaat, go to Settings, and choose Pair a phone. Keep both on the same Wi-Fi.";
+    public string MovingIsForText => _runtime.Platform.Words.MovingIsFor;
 
     /// <summary>Shown while a code is on screen.</summary>
     [ObservableProperty]
@@ -242,7 +244,7 @@ public sealed partial class ComputerViewModel : ObservableObject, IDisposable
         ComputerEarbuds.Clear();
         foreach (var device in IsOnline ? Link.ComputerDevices : [])
         {
-            ComputerEarbuds.Add(new ComputerEarbudsViewModel(device.Name, device.Connected, device.Connected ? $"Playing on {ComputerName}" : "Not connected"));
+            ComputerEarbuds.Add(new ComputerEarbudsViewModel(device.Name, device.Connected, device.Connected ? $"Playing on {ComputerName}" : "Not connected", IsEarbuds(device)));
         }
 
         OnPropertyChanged(nameof(HasComputerEarbuds));
@@ -262,6 +264,12 @@ public sealed partial class ComputerViewModel : ObservableObject, IDisposable
         }
     }
 
+    // The computer sends a name and an address only. When the phone knows the same device it knows what it is.
+    private bool IsEarbuds(PeerDevice device) =>
+        _runtime.Registry.Devices.FirstOrDefault(d => d.Identity.Details?.Address is { } a && MessageCodec.NormalizeAddress(a) == device.Address) is { } known
+            ? DeviceItemViewModel.IsEarbuds(known)
+            : DeviceNames.LooksLikeEarbuds(device.Name);
+
     public void Dispose()
     {
         _timer.Dispose();
@@ -269,7 +277,7 @@ public sealed partial class ComputerViewModel : ObservableObject, IDisposable
     }
 }
 
-public sealed record ComputerEarbudsViewModel(string Name, bool IsConnected, string StateText);
+public sealed record ComputerEarbudsViewModel(string Name, bool IsConnected, string StateText, bool IsEarbuds);
 
 public sealed class NearbyComputerViewModel(NearbyComputer computer, string detail, Func<NearbyComputer, Task> pair)
 {

@@ -11,7 +11,21 @@ public sealed partial class OptionViewModel(string label, string? description, b
 
     public bool HasIcon => IconKey is not null;
 
+    /// <summary>How much of the outside this noise mode lets in (0 to 1), for the rings on its tile.</summary>
+    public double OutsideSound { get; init; }
+
+    /// <summary>The gains an EQ preset's curve is drawn from; empty when the earbuds didn't report them.</summary>
+    public IReadOnlyList<int> Gains { get; init; } = [];
+
+    public bool HasCurve => Gains.Count > 1;
+
     public string Label { get; } = label;
+
+    /// <summary>The label with a word to a line, for a tile four of which share a phone's width.</summary>
+    public string TileLabel => Label.Replace(' ', '\n');
+
+    /// <summary>The label without the words the row already says, for the keys on the list.</summary>
+    public string ShortLabel { get; init; } = label;
 
     public string? Description { get; } = description;
 
