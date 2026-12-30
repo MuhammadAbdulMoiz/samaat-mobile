@@ -95,6 +95,10 @@ public sealed partial class DeviceItemViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial string ConnectionText { get; set; } = "";
 
+    /// <summary>The same on the list, where the room goes to the name.</summary>
+    [ObservableProperty]
+    public partial string ShortConnectionText { get; set; } = "";
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowConnect), nameof(ShowDisconnect))]
     public partial bool IsLinkBusy { get; set; }
@@ -161,6 +165,13 @@ public sealed partial class DeviceItemViewModel : ObservableObject, IDisposable
             ConnectionState.Connected => "Connected to this phone",
             ConnectionState.Connecting => "Connecting…",
             _ => "Not connected to this phone",
+        };
+
+        ShortConnectionText = Device.Connection switch
+        {
+            ConnectionState.Connected => "Connected",
+            ConnectionState.Connecting => "Connecting…",
+            _ => "Not connected",
         };
 
         ApplyComputerState();

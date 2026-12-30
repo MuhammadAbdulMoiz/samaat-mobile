@@ -6,154 +6,161 @@
              xmlns:uic="using:Samaat.UI"
              x:Class="Samaat.Mobile.Views.DeviceView"
              x:DataType="vm:DeviceItemViewModel">
-  <!-- The desktop's device page at phone width (docs/design/ui-audit.md): the device is the hero, numbers first, flat panels. -->
-  <!-- What you came to do first: move them, change the noise mode; then what they report, and who else they know. -->
-  <StackPanel Spacing="16">
+  <!-- The device on its lit stage (MainView holds the light, so it runs behind the title too), then a sheet with what you
+       came to do first: move them, change the noise mode; then what they report, and who else they know. -->
+  <DockPanel>
 
-    <!-- Hero: each earbud big, inside its own battery ring, on the rings that open and close with the noise mode -->
-    <Border Classes="hero" Classes.away="{Binding !IsConnected}" AutomationProperties.Name="{Binding ArtworkLabel}">
-      <Panel>
-        <ui:SoundWaves Classes="heroRings" Classes.pieces="{Binding ShowPieces}" Classes.whole="{Binding ShowRing}" Classes.linked="{Binding IsConnected}"
-                       Count="6" Reach="{Binding OutsideSound}" />
+    <StackPanel x:Name="Hero" DockPanel.Dock="Top" Classes="onStage" Classes.away="{Binding !IsConnected}" AutomationProperties.Name="{Binding ArtworkLabel}" Margin="20,4,20,16" Spacing="4">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel AutomationProperties.Name="{Binding AccessibleText}">
+          <TextBlock Classes="soft" Text="{Binding SummaryLabel}" />
+          <StackPanel Orientation="Horizontal">
+            <ui:LevelFigure Classes="stageFigure" Classes.low="{Binding SummaryIsLow}" Classes.critical="{Binding SummaryIsCritical}" Figure="{Binding SummaryValue}" />
+            <TextBlock Classes="stageUnit" Text="{Binding SummaryUnit}" />
+          </StackPanel>
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+          <Button Classes="icon stageKey" AutomationProperties.Name="Change look">
+            <PathIcon Data="{StaticResource Icon.Palette}" />
+            <Button.Flyout>
+              <MenuFlyout Placement="BottomEdgeAlignedRight" ItemsSource="{Binding LookOptions}">
+                <MenuFlyout.ItemContainerTheme>
+                  <ControlTheme x:DataType="vm:LookOptionViewModel" TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+                    <Setter Property="Header" Value="{Binding Label}" />
+                    <Setter Property="Command" Value="{Binding Select}" />
+                    <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
+                    <Setter Property="MinHeight" Value="{StaticResource Samaat.Mobile.Size.Touch}" />
+                  </ControlTheme>
+                </MenuFlyout.ItemContainerTheme>
+              </MenuFlyout>
+            </Button.Flyout>
+          </Button>
+          <Button Classes="icon stageKey" Classes.working="{Binding RefreshBatteryCommand.IsRunning}" Command="{Binding RefreshBatteryCommand}"
+                  IsVisible="{Binding HasBattery}" ToolTip.Tip="Ask the device for fresh battery levels" AutomationProperties.Name="Refresh battery">
+            <PathIcon Classes="turns" Data="{StaticResource Icon.Refresh}" />
+          </Button>
+        </StackPanel>
+      </Grid>
 
-        <StackPanel Spacing="16" Margin="16,20,16,8">
-          <StackPanel Spacing="16" IsVisible="{Binding ShowPieces}">
-            <!-- On a very narrow phone the pair shrinks together instead of losing an edge -->
-            <Viewbox StretchDirection="DownOnly">
-              <ItemsControl x:Name="HeroBuds" ItemsSource="{Binding Buds}" HorizontalAlignment="Center">
-                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="28" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate x:DataType="vm:PieceFigureViewModel">
-                    <StackPanel Classes="heroPiece" Classes.missing="{Binding !HasLevel}" Spacing="2" AutomationProperties.Name="{Binding AccessibleText}">
-                      <Panel Classes="ringed">
-                        <Ellipse Classes="ringBack" />
-                        <ui:BatteryRing Value="{Binding Percent}" HasValue="{Binding HasLevel}" Thickness="7"
-                                        Classes.low="{Binding IsLow}" Classes.critical="{Binding IsCritical}" />
-                        <Image Classes="heroPhoto" Source="{Binding Photo}" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality" />
-                        <ui:BudArt Piece="{Binding Piece}" IsVisible="{Binding IsDrawn}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                      </Panel>
-                      <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,4,0,0">
-                        <PathIcon Data="{StaticResource Icon.BatteryCharge}" Width="16" Height="16" Margin="0,0,4,0" VerticalAlignment="Center"
-                                  Foreground="{DynamicResource Samaat.Accent}" IsVisible="{Binding IsCharging}" />
-                        <TextBlock Classes="figure" Classes.low="{Binding IsLow}" Classes.critical="{Binding IsCritical}" Text="{Binding Value}" />
-                        <TextBlock Classes="unit" Text="{Binding Unit}" />
-                      </StackPanel>
-                      <TextBlock Text="{Binding Label}" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                      <TextBlock Text="{Binding Meta}" Classes="meta" HorizontalAlignment="Center" />
-                    </StackPanel>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-            </Viewbox>
+      <Border Classes="stageAlert" Classes.critical="{Binding AlertIsCritical}" IsVisible="{Binding HasAlert}" HorizontalAlignment="Left">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+          <PathIcon Data="{StaticResource Icon.Warning}" Width="14" Height="14" />
+          <TextBlock Grid.Column="1" Text="{Binding AlertText}" TextWrapping="Wrap" />
+        </Grid>
+      </Border>
 
-            <StackPanel Classes="heroPiece" Classes.missing="{Binding !CasePiece.HasLevel}" Orientation="Horizontal" Spacing="16" HorizontalAlignment="Center"
-                        AutomationProperties.Name="{Binding CasePiece.AccessibleText}">
-              <Panel Classes="ringed case">
-                <Ellipse Classes="ringBack" />
-                <ui:BatteryRing Value="{Binding CasePiece.Percent}" HasValue="{Binding CasePiece.HasLevel}" Thickness="6"
-                                Classes.low="{Binding CasePiece.IsLow}" Classes.critical="{Binding CasePiece.IsCritical}" />
-                <Image Classes="heroPhoto" Source="{Binding CasePiece.Photo}" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality" />
-                <ui:BudArt Piece="Case" IsVisible="{Binding CasePiece.IsDrawn}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-              </Panel>
-              <StackPanel VerticalAlignment="Center" MinWidth="72">
-                <StackPanel Orientation="Horizontal">
-                  <TextBlock Classes="figure" Classes.low="{Binding CasePiece.IsLow}" Classes.critical="{Binding CasePiece.IsCritical}" Text="{Binding CasePiece.Value}" />
-                  <TextBlock Classes="unit" Text="{Binding CasePiece.Unit}" />
-                  <PathIcon Data="{StaticResource Icon.BatteryCharge}" Width="16" Height="16" Margin="8,0,0,0" VerticalAlignment="Center"
-                            Foreground="{DynamicResource Samaat.Accent}" IsVisible="{Binding CasePiece.IsCharging}" />
-                </StackPanel>
-                <TextBlock Text="Case" FontWeight="SemiBold" />
-                <TextBlock Text="{Binding CasePiece.Meta}" Classes="meta" IsVisible="{Binding CasePiece.Meta, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <!-- On a very narrow phone the group shrinks together instead of losing an edge -->
+      <Viewbox StretchDirection="DownOnly" Margin="-12,0">
+        <Panel x:Name="FloorPlan" Width="384">
+          <!-- The case at the back, the earbuds in front of it, each in its own ring of light on the same floor -->
+          <StackPanel IsVisible="{Binding ShowPieces}" Spacing="6" Margin="0,-16,0,0">
+            <Panel Height="236">
+            <Panel Classes="standing case" Classes.missing="{Binding !CasePiece.HasLevel, FallbackValue=True}">
+              <ui:BatteryRing Classes="floor" Value="{Binding CasePiece.Percent, FallbackValue=0}" HasValue="{Binding CasePiece.HasLevel, FallbackValue=False}" Thickness="4.5"
+                              Classes.low="{Binding CasePiece.IsLow, FallbackValue=False}" Classes.critical="{Binding CasePiece.IsCritical, FallbackValue=False}" Classes.charging="{Binding CasePiece.IsCharging, FallbackValue=False}" />
+              <ui:FloorMirror Of="{Binding #Piece1}" />
+              <ui:StandingImage x:Name="Piece1" Classes="heroPhoto" Source="{Binding CasePiece.Photo}" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality" />
+              <ui:FloorMirror Of="{Binding #Piece2}" />
+              <ui:BudArt x:Name="Piece2" Piece="Case" IsVisible="{Binding CasePiece.IsDrawn, FallbackValue=False}" />
+            </Panel>
+            <Panel Classes="standing left" Classes.missing="{Binding !LeftPiece.HasLevel, FallbackValue=True}">
+              <ui:BatteryRing Classes="floor" Value="{Binding LeftPiece.Percent, FallbackValue=0}" HasValue="{Binding LeftPiece.HasLevel, FallbackValue=False}" Thickness="4.5"
+                              Classes.low="{Binding LeftPiece.IsLow, FallbackValue=False}" Classes.critical="{Binding LeftPiece.IsCritical, FallbackValue=False}" Classes.charging="{Binding LeftPiece.IsCharging, FallbackValue=False}" />
+              <ui:FloorMirror Of="{Binding #Piece3}" />
+              <ui:StandingImage x:Name="Piece3" Classes="heroPhoto" Source="{Binding LeftPiece.Photo}" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality" />
+              <ui:FloorMirror Of="{Binding #Piece4}" />
+              <ui:BudArt x:Name="Piece4" Piece="LeftBud" IsVisible="{Binding LeftPiece.IsDrawn, FallbackValue=False}" />
+            </Panel>
+            <Panel Classes="standing right" Classes.missing="{Binding !RightPiece.HasLevel, FallbackValue=True}">
+              <ui:BatteryRing Classes="floor" Value="{Binding RightPiece.Percent, FallbackValue=0}" HasValue="{Binding RightPiece.HasLevel, FallbackValue=False}" Thickness="4.5"
+                              Classes.low="{Binding RightPiece.IsLow, FallbackValue=False}" Classes.critical="{Binding RightPiece.IsCritical, FallbackValue=False}" Classes.charging="{Binding RightPiece.IsCharging, FallbackValue=False}" />
+              <ui:FloorMirror Of="{Binding #Piece5}" />
+              <ui:StandingImage x:Name="Piece5" Classes="heroPhoto" Source="{Binding RightPiece.Photo}" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality" />
+              <ui:FloorMirror Of="{Binding #Piece6}" />
+              <ui:BudArt x:Name="Piece6" Piece="RightBud" IsVisible="{Binding RightPiece.IsDrawn, FallbackValue=False}" />
+            </Panel>
+            </Panel>
+            <Grid ColumnDefinitions="*,*,*" Margin="42,0">
+            <StackPanel Grid.Column="0" AutomationProperties.Name="{Binding LeftPiece.AccessibleText}">
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                <PathIcon Classes="bolt" Data="{StaticResource Icon.BatteryCharge}" IsVisible="{Binding LeftPiece.IsCharging, FallbackValue=False}" />
+                <TextBlock Classes="pieceLevel" Classes.low="{Binding LeftPiece.IsLow, FallbackValue=False}" Classes.critical="{Binding LeftPiece.IsCritical, FallbackValue=False}" Text="{Binding LeftPiece.Value}" />
+                <TextBlock Classes="pieceUnit" Text="{Binding LeftPiece.Unit}" />
               </StackPanel>
+              <TextBlock Classes="soft" Text="{Binding LeftPiece.Label}" HorizontalAlignment="Center" />
             </StackPanel>
+            <StackPanel Grid.Column="1" AutomationProperties.Name="{Binding CasePiece.AccessibleText}">
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                <PathIcon Classes="bolt" Data="{StaticResource Icon.BatteryCharge}" IsVisible="{Binding CasePiece.IsCharging, FallbackValue=False}" />
+                <TextBlock Classes="pieceLevel" Classes.low="{Binding CasePiece.IsLow, FallbackValue=False}" Classes.critical="{Binding CasePiece.IsCritical, FallbackValue=False}" Text="{Binding CasePiece.Value}" />
+                <TextBlock Classes="pieceUnit" Text="{Binding CasePiece.Unit}" />
+              </StackPanel>
+              <TextBlock Classes="soft" Text="{Binding CasePiece.Label}" HorizontalAlignment="Center" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" AutomationProperties.Name="{Binding RightPiece.AccessibleText}">
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                <PathIcon Classes="bolt" Data="{StaticResource Icon.BatteryCharge}" IsVisible="{Binding RightPiece.IsCharging, FallbackValue=False}" />
+                <TextBlock Classes="pieceLevel" Classes.low="{Binding RightPiece.IsLow, FallbackValue=False}" Classes.critical="{Binding RightPiece.IsCritical, FallbackValue=False}" Text="{Binding RightPiece.Value}" />
+                <TextBlock Classes="pieceUnit" Text="{Binding RightPiece.Unit}" />
+              </StackPanel>
+              <TextBlock Classes="soft" Text="{Binding RightPiece.Label}" HorizontalAlignment="Center" />
+            </StackPanel>
+            </Grid>
           </StackPanel>
 
-          <!-- One picture of the whole device: the model's photo, or the single "?" drawing, and every level it reports under it -->
-          <StackPanel Spacing="12" IsVisible="{Binding ShowRing}">
-            <Panel Classes="ringed whole" HorizontalAlignment="Center">
-              <Ellipse Classes="ringBack" />
-              <ui:BatteryRing Value="{Binding SummaryPercent}" HasValue="{Binding HasSummary}" Thickness="8"
+          <!-- One picture of the whole device: the model's photo, or the single "?" drawing, and each level it reports under it -->
+          <StackPanel IsVisible="{Binding ShowRing}" Spacing="6">
+            <Panel Classes="standing whole">
+              <ui:BatteryRing Classes="floor" Value="{Binding SummaryPercent}" HasValue="{Binding HasSummary}" Thickness="5"
                               Classes.low="{Binding SummaryIsLow}" Classes.critical="{Binding SummaryIsCritical}" />
-              <Image IsVisible="{Binding HasArtworkImage}" Source="{Binding ArtworkImage}" Width="128" Height="128"
-                     Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality" />
-              <Panel IsVisible="{Binding ShowUnknownSingle}">
-                <Image Source="avares://Samaat.UI/Assets/Unknown/unknown-buds.png" Width="128" Height="128" Stretch="Uniform"
+              <ui:FloorMirror Of="{Binding #Piece7}" />
+              <ui:StandingImage x:Name="Piece7" Classes="heroPhoto" IsVisible="{Binding HasArtworkImage}" Source="{Binding ArtworkImage}" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality" />
+              <Panel Classes="heroGlyph" IsVisible="{Binding ShowUnknownSingle}">
+                <Image Source="avares://Samaat.UI/Assets/Unknown/unknown-buds.png" Width="160" Height="160" Stretch="Uniform"
                        RenderOptions.BitmapInterpolationMode="HighQuality" IsVisible="{Binding HasBuds}" />
-                <Panel Width="108" Height="108" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !HasBuds}">
-                  <PathIcon Data="{StaticResource Icon.Headphones}" Width="92" Height="92" Foreground="{DynamicResource Samaat.Muted}"
-                            HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <Panel IsVisible="{Binding !HasBuds}">
+                  <PathIcon Data="{StaticResource Icon.Headphones}" Width="136" Height="136" Foreground="{DynamicResource Samaat.Stage.Ink}" />
                   <Border Classes="unknownBadge" HorizontalAlignment="Right" VerticalAlignment="Bottom"><TextBlock Text="?" /></Border>
                 </Panel>
               </Panel>
             </Panel>
-            <ItemsControl x:Name="HeroLevels" ItemsSource="{Binding Battery}">
+            <ItemsControl x:Name="HeroLevels" ItemsSource="{Binding PieceLevels}">
               <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:BatteryCellViewModel">
                   <StackPanel HorizontalAlignment="Center" AutomationProperties.Name="{Binding AccessibleText}">
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                      <PathIcon Data="{StaticResource Icon.BatteryCharge}" Width="16" Height="16" Margin="0,0,4,0" VerticalAlignment="Center"
-                                Foreground="{DynamicResource Samaat.Accent}" IsVisible="{Binding IsCharging}" />
-                      <TextBlock Classes="figure" Classes.low="{Binding IsLow}" Classes.critical="{Binding IsCritical}" Text="{Binding Value}" />
-                      <TextBlock Classes="unit" Text="{Binding Unit}" />
+                      <PathIcon Classes="bolt" Data="{StaticResource Icon.BatteryCharge}" IsVisible="{Binding IsCharging}" />
+                      <TextBlock Classes="pieceLevel" Classes.low="{Binding IsLow}" Classes.critical="{Binding IsCritical}" Text="{Binding Value}" />
+                      <TextBlock Classes="pieceUnit" Text="{Binding Unit}" />
                     </StackPanel>
-                    <TextBlock Text="{Binding Label}" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                    <TextBlock Text="{Binding Meta}" Classes="meta" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"
-                               IsVisible="{Binding Meta, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <TextBlock Classes="soft" Text="{Binding Label}" HorizontalAlignment="Center" />
                   </StackPanel>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
           </StackPanel>
+        </Panel>
+      </Viewbox>
+      <TextBlock Classes="soft" Text="{Binding BatteryReasonText}" IsVisible="{Binding HasBatteryGap}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,8,0,0" />
 
-          <Border Classes="alert" Classes.critical="{Binding AlertIsCritical}" IsVisible="{Binding HasAlert}" HorizontalAlignment="Center">
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-              <PathIcon Data="{StaticResource Icon.Warning}" Width="14" Height="14" />
-              <TextBlock Grid.Column="1" Text="{Binding AlertText}" FontSize="{DynamicResource Samaat.Mobile.FontSize.Meta}" FontWeight="SemiBold" TextWrapping="Wrap" />
-            </Grid>
-          </Border>
-
-          <StackPanel>
-            <Border Classes="divider" />
-            <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,4,0,0">
-              <TextBlock Text="{Binding BatteryReasonText}" Classes="meta" TextWrapping="Wrap" VerticalAlignment="Center" />
-              <Button Classes="ghost" Content="Change look" Grid.Column="1" VerticalAlignment="Center" FontSize="{DynamicResource Samaat.Mobile.FontSize.Meta}"
-                      Foreground="{DynamicResource Samaat.Muted}" AutomationProperties.Name="Change look">
-                <Button.Flyout>
-                  <MenuFlyout Placement="Bottom" ItemsSource="{Binding LookOptions}">
-                    <MenuFlyout.ItemContainerTheme>
-                      <ControlTheme x:DataType="vm:LookOptionViewModel" TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
-                        <Setter Property="Header" Value="{Binding Label}" />
-                        <Setter Property="Command" Value="{Binding Select}" />
-                        <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
-                        <Setter Property="MinHeight" Value="{StaticResource Samaat.Mobile.Size.Touch}" />
-                      </ControlTheme>
-                    </MenuFlyout.ItemContainerTheme>
-                  </MenuFlyout>
-                </Button.Flyout>
-              </Button>
-              <Button Grid.Column="2" Classes="ghost" Classes.working="{Binding RefreshBatteryCommand.IsRunning}" Command="{Binding RefreshBatteryCommand}"
-                      IsVisible="{Binding HasBattery}" ToolTip.Tip="Ask the device for fresh battery levels" AutomationProperties.Name="Refresh battery">
-                <PathIcon Classes="turns" Data="{StaticResource Icon.Refresh}" Width="18" Height="18" />
-              </Button>
-            </Grid>
-          </StackPanel>
-        </StackPanel>
-      </Panel>
-    </Border>
-
-    <!-- Connected to this phone or not, and the way to change it -->
-    <Grid ColumnDefinitions="*,Auto">
-      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" VerticalAlignment="Center" Margin="4,0,12,0">
-        <Ellipse Classes="dot" Classes.on="{Binding IsConnected}" VerticalAlignment="Center" />
-        <TextBlock Grid.Column="1" Text="{Binding ConnectionText}" TextWrapping="Wrap" />
+      <!-- Connected to this phone or not, and the way to change it -->
+      <Grid ColumnDefinitions="*,Auto" Margin="0,8,0,0" MinHeight="{StaticResource Samaat.Mobile.Size.Touch}">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" VerticalAlignment="Center" Margin="0,0,12,0">
+          <Ellipse Classes="dot" Classes.on="{Binding IsConnected}" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="1" Text="{Binding ConnectionText}" TextWrapping="Wrap" />
+        </Grid>
+        <Button Grid.Column="1" Classes="primary" Content="Connect" Command="{Binding ConnectCommand}" IsVisible="{Binding ShowConnect}" VerticalAlignment="Center" />
+        <Button Grid.Column="1" Classes="subtle stageKey" Content="Disconnect" Command="{Binding DisconnectCommand}" IsVisible="{Binding ShowDisconnect}" VerticalAlignment="Center" />
+        <ProgressBar Grid.Column="1" Classes="busy" Width="64" IsVisible="{Binding IsLinkBusy}" VerticalAlignment="Center" />
       </Grid>
-      <Button Grid.Column="1" Classes="primary" Content="Connect" Command="{Binding ConnectCommand}" IsVisible="{Binding ShowConnect}"
-              VerticalAlignment="Center" />
-      <Button Grid.Column="1" Classes="subtle" Content="Disconnect" Command="{Binding DisconnectCommand}" IsVisible="{Binding ShowDisconnect}"
-              VerticalAlignment="Center" />
-      <ProgressBar Grid.Column="1" Classes="busy" Width="64" IsVisible="{Binding IsLinkBusy}" VerticalAlignment="Center" />
-    </Grid>
+    </StackPanel>
+
+    <Border Classes="sheet">
+    <Panel>
+    <!-- The light that falls off the stage -->
+    <ui:StageGlow Height="220" VerticalAlignment="Top" Tone="{Binding Tone}" Classes.away="{Binding !IsConnected, FallbackValue=False}" />
+    <StackPanel Spacing="12" Margin="12,16,12,24">
     <Border Classes="alert critical" IsVisible="{Binding HasError}">
       <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
         <PathIcon Data="{StaticResource Icon.Warning}" Width="14" Height="14" VerticalAlignment="Top" Margin="0,2,0,0" />
@@ -161,8 +168,10 @@
       </Grid>
     </Border>
 
+    <!-- Moving comes first once there is a computer to move to; before that, an offer to pair waits under noise control -->
+    <Grid RowDefinitions="Auto,Auto" RowSpacing="12">
     <!-- Move to and from the computer: works with any earbuds -->
-    <Border Classes="panel">
+    <Border Classes="panel" Grid.Row="{Binding ComputerRow}">
       <StackPanel Spacing="12">
         <ProgressBar Classes="busy" IsVisible="{Binding ShowProgress}" Margin="-16,-16,-16,0" />
         <Grid ColumnDefinitions="Auto,*">
@@ -181,14 +190,15 @@
               <PathIcon Data="{StaticResource Icon.Laptop}" Width="16" Height="16" />
             </Border>
             <ui:MoveTrack Grid.Column="1" Position="{Binding TrackPosition}">
-              <!-- What moves: a pair of earbuds, or a headset -->
+              <!-- What moves: the device itself, or Samaat's drawing of earbuds or a headset -->
               <Panel>
-                <StackPanel Orientation="Horizontal" Spacing="2" IsVisible="{Binding HasBuds}">
+                <Image Source="{Binding ArtworkImage}" Height="48" MaxWidth="64" Stretch="Uniform" IsVisible="{Binding HasArtworkImage}" RenderOptions.BitmapInterpolationMode="HighQuality" />
+                <StackPanel Orientation="Horizontal" Spacing="2" IsVisible="{Binding ShowDrawnBuds}">
                   <ui:BudArt Piece="LeftBud" Height="36" />
                   <ui:BudArt Piece="RightBud" Height="36" />
                 </StackPanel>
                 <PathIcon Data="{StaticResource Icon.Headphones}" Width="32" Height="32" Foreground="{DynamicResource Samaat.Text}"
-                          IsVisible="{Binding !HasBuds}" />
+                          IsVisible="{Binding ShowDrawnHeadset}" />
               </Panel>
             </ui:MoveTrack>
             <Border Grid.Column="2" Classes="optionIcon" Classes.on="{Binding IsConnected}" HorizontalAlignment="Center">
@@ -219,9 +229,12 @@
     </Border>
 
     <!-- Noise control: always shown, so a device that can't do it says why (the desktop's Sound page) -->
-    <Border Classes="panel">
+    <Border Classes="panel" Grid.Row="{Binding NoiseRow}">
       <StackPanel Spacing="12">
-        <TextBlock Text="Noise control" Classes="panelTitle" />
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+          <TextBlock Text="Noise control" Classes="panelTitle" />
+          <TextBlock Grid.Column="1" Text="{Binding NoiseDescription}" Classes="meta" IsVisible="{Binding !IsNoiseUnavailable}" TextWrapping="Wrap" TextAlignment="Right" VerticalAlignment="Center" />
+        </Grid>
 
         <StackPanel IsVisible="{Binding IsNoiseUnavailable}" Spacing="2">
           <TextBlock Text="Noise control unavailable" />
@@ -230,34 +243,29 @@
 
         <!-- IsEnabled inherits: one binding greys out every control below it, item templates included -->
         <StackPanel Spacing="12" IsEnabled="{Binding CanControlNoise}">
-          <!-- One row, each mode a picture of how far the outside gets in. A model that can only switch cancelling
-               on and off gets the same tiles, so there's one way to learn. -->
-          <ItemsControl x:Name="NoiseModeList" ItemsSource="{Binding NoiseModes}" IsVisible="{Binding !IsNoiseUnavailable}" Margin="-2,0">
-            <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:OptionViewModel">
-                <Button Classes="noiseTile" Classes.selected="{Binding IsSelected}" Command="{Binding SelectCommand}"
-                        AutomationProperties.Name="{Binding Label}" AutomationProperties.HelpText="{Binding Description}">
-                  <DockPanel>
-                    <Border DockPanel.Dock="Top" Classes="noiseScene">
-                      <Panel>
-                        <ui:SoundWaves Classes="modeRings" Count="4" Origin="50%,50%" Reach="{Binding OutsideSound}" />
-                        <ui:BudArt Piece="LeftBud" Height="30" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                      </Panel>
-                    </Border>
-                    <!-- One word to a line, made a little smaller on a narrow phone instead of cut -->
-                    <Viewbox StretchDirection="DownOnly" Height="40" Margin="2,0,2,8">
-                      <TextBlock Text="{Binding TileLabel}" FontSize="{DynamicResource Samaat.Mobile.FontSize.Label}" FontWeight="SemiBold" TextAlignment="Center" />
+          <!-- A row of keys, each with its mode's picture (ModeGlyph). A model that can only switch cancelling on and off
+               gets the same row with two keys, so there's one way to learn. -->
+          <Border Classes="keyWell" Classes.off="{Binding !CanControlNoise}" IsVisible="{Binding !IsNoiseUnavailable}">
+            <ui:SlidingKeys Chosen="{Binding NoiseDescription}" Round="12">
+            <ItemsControl x:Name="NoiseModeList" ItemsSource="{Binding NoiseModes}" AutomationProperties.Name="{Binding NoiseStatusText}">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><ui:KeyRow /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:OptionViewModel">
+                  <Button Classes="key tall" Classes.selected="{Binding IsSelected}" Command="{Binding SelectCommand}"
+                          AutomationProperties.Name="{Binding Label}" AutomationProperties.HelpText="{Binding Description}">
+                    <!-- A little smaller on a narrow phone instead of cut -->
+                    <Viewbox StretchDirection="DownOnly" Margin="4,0">
+                      <StackPanel Spacing="8">
+                        <ui:ModeGlyph Kind="{Binding Glyph}" Width="36" Height="36" />
+                        <TextBlock Text="{Binding ShortLabel}" HorizontalAlignment="Center" />
+                      </StackPanel>
                     </Viewbox>
-                  </DockPanel>
-                </Button>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-          <StackPanel IsVisible="{Binding !IsNoiseUnavailable}">
-            <TextBlock Text="{Binding NoiseStatusText}" FontWeight="SemiBold" TextWrapping="Wrap" />
-            <TextBlock Text="{Binding NoiseDescription}" Classes="meta" TextWrapping="Wrap" />
-          </StackPanel>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            </ui:SlidingKeys>
+          </Border>
 
           <StackPanel Spacing="4" IsVisible="{Binding ShowAncLevel}">
             <Grid ColumnDefinitions="*,Auto">
@@ -300,6 +308,7 @@
 
       </StackPanel>
     </Border>
+    </Grid>
 
     <!-- EQ presets stored on the earbuds -->
     <Border Classes="panel">
@@ -323,7 +332,7 @@
                   <Grid ColumnDefinitions="*,Auto">
                     <TextBlock Text="{Binding Label}" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
                     <PathIcon Grid.Column="1" Data="{StaticResource Icon.Check}" Width="14" Height="14" VerticalAlignment="Center"
-                              Foreground="{DynamicResource Samaat.Accent}" IsVisible="{Binding IsSelected}" />
+                              Foreground="{DynamicResource Samaat.OnChoice}" IsVisible="{Binding IsSelected}" />
                   </Grid>
                 </StackPanel>
               </Button>
@@ -336,5 +345,8 @@
     <views:LinksPanel />
 
     <Button Classes="subtle" HorizontalAlignment="Stretch" Content="Diagnostics" Command="{Binding OpenDiagnosticsCommand}" />
-  </StackPanel>
+    </StackPanel>
+    </Panel>
+    </Border>
+  </DockPanel>
 </UserControl>

@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Samaat.UI.Controls;
 
 namespace Samaat.Mobile.ViewModels;
 
@@ -11,8 +12,8 @@ public sealed partial class OptionViewModel(string label, string? description, b
 
     public bool HasIcon => IconKey is not null;
 
-    /// <summary>How much of the outside this noise mode lets in (0 to 1), for the rings on its tile.</summary>
-    public double OutsideSound { get; init; }
+    /// <summary>A noise mode's picture.</summary>
+    public ModeGlyphKind Glyph { get; init; }
 
     /// <summary>The gains an EQ preset's curve is drawn from; empty when the earbuds didn't report them.</summary>
     public IReadOnlyList<int> Gains { get; init; } = [];

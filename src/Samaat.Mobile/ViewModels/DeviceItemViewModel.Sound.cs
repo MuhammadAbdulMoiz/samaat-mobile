@@ -60,7 +60,7 @@ public sealed partial class DeviceItemViewModel
                     NoiseMode.Adaptive => "Icon.Adaptive",
                     NoiseMode.Transparency => "Icon.Transparency",
                     _ => "Icon.CircleOff",
-                }) { OutsideSound = NoiseControlPresentation.OutsideSound(mode), ShortLabel = NoiseControlPresentation.ShortLabel(mode) })]);
+                }) { Glyph = GlyphFor(mode), ShortLabel = NoiseControlPresentation.ShortLabel(mode) })]);
 
         NoiseStatusText = _noise.Current.Mode == NoiseMode.Off
             ? "Noise control is off"
@@ -108,4 +108,12 @@ public sealed partial class DeviceItemViewModel
         RefreshNoise();
         RefreshEq();
     }
+
+    private static UI.Controls.ModeGlyphKind GlyphFor(NoiseMode mode) => mode switch
+    {
+        NoiseMode.NoiseCancelling => UI.Controls.ModeGlyphKind.Cancelling,
+        NoiseMode.Adaptive => UI.Controls.ModeGlyphKind.Adaptive,
+        NoiseMode.Transparency => UI.Controls.ModeGlyphKind.Transparency,
+        _ => UI.Controls.ModeGlyphKind.Off,
+    };
 }
