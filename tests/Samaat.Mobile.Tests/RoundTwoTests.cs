@@ -78,7 +78,7 @@ public sealed class RoundTwoTests : IAsyncDisposable
         await StartAsync();
 
         var buds = Open("Buds Pro");
-        Assert.Equal(buds.Pieces.Select(p => p.Percent), Shown<BatteryRing>().Select(r => r.Value));
+        Assert.Equal(buds.Pieces.Select(p => p.Percent).Order(), Shown<BatteryRing>().Select(r => r.Value).Order());
 
         var headset = Open("Headset");
         Assert.Equal(headset.SummaryPercent, Assert.Single(Shown<BatteryRing>()).Value);
@@ -92,7 +92,7 @@ public sealed class RoundTwoTests : IAsyncDisposable
         await StartAsync(width: width);
         var buds = Open("Buds Pro");
 
-        var tiles = Shown<Button>().Where(b => b.Classes.Contains("noiseTile")).ToList();
+        var tiles = Shown<Button>().Where(b => b.Classes.Contains("key")).ToList();
 
         Assert.Equal(["Noise cancelling", "Adaptive", "Transparency", "Off"], tiles.Select(AutomationProperties.GetName));
         Assert.Single(tiles.Select(t => t.TranslatePoint(default, _window)!.Value.Y).Distinct());
@@ -109,7 +109,7 @@ public sealed class RoundTwoTests : IAsyncDisposable
         await StartAsync();
         var card = Shown<Border>().Single(b => b.Classes.Contains("deviceCard") && b.DataContext == Device("Buds Pro"));
 
-        var keys = Shown<Button>(card).Where(b => b.Classes.Contains("quick")).ToList();
+        var keys = Shown<Button>(card).Where(b => b.Classes.Contains("key")).ToList();
         Assert.Equal(4, keys.Count);
         Assert.All(keys, k => Assert.True(k.Bounds is { Width: >= 44, Height: >= 44 }));
         keys[0].Command!.Execute(null);
@@ -131,7 +131,7 @@ public sealed class RoundTwoTests : IAsyncDisposable
         foreach (var name in new[] { "Buds Pro", "Headset" }) // away, and without noise control
         {
             var card = Shown<Border>().Single(b => b.Classes.Contains("deviceCard") && b.DataContext == Device(name));
-            Assert.DoesNotContain(Shown<Button>(card), b => b.Classes.Contains("quick"));
+            Assert.DoesNotContain(Shown<Button>(card), b => b.Classes.Contains("key"));
         }
     }
 

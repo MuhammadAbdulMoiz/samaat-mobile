@@ -30,6 +30,12 @@
                     <Setter Property="Command" Value="{Binding Select}" />
                     <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
                     <Setter Property="MinHeight" Value="{StaticResource Samaat.Mobile.Size.Touch}" />
+                    <Setter Property="Icon">
+                      <Template>
+                        <PathIcon Data="{StaticResource Icon.Check}" Width="14" Height="14" Foreground="{DynamicResource Samaat.Text}"
+                                  IsVisible="{Binding IsSelected}" />
+                      </Template>
+                    </Setter>
                   </ControlTheme>
                 </MenuFlyout.ItemContainerTheme>
               </MenuFlyout>
@@ -53,7 +59,7 @@
       <Viewbox StretchDirection="DownOnly" Margin="-12,0">
         <Panel x:Name="FloorPlan" Width="384">
           <!-- The case at the back, the earbuds in front of it, each in its own ring of light on the same floor -->
-          <StackPanel IsVisible="{Binding ShowPieces}" Spacing="6" Margin="0,-16,0,0">
+          <StackPanel IsVisible="{Binding ShowPieces}" Spacing="8" Margin="0,-16,0,0">
             <Panel Height="236">
             <Panel Classes="standing case" Classes.missing="{Binding !CasePiece.HasLevel, FallbackValue=True}">
               <ui:BatteryRing Classes="floor" Value="{Binding CasePiece.Percent, FallbackValue=0}" HasValue="{Binding CasePiece.HasLevel, FallbackValue=False}" Thickness="4.5"
@@ -80,7 +86,9 @@
               <ui:BudArt x:Name="Piece6" Piece="RightBud" IsVisible="{Binding RightPiece.IsDrawn, FallbackValue=False}" />
             </Panel>
             </Panel>
-            <Grid ColumnDefinitions="*,*,*" Margin="42,0">
+            <!-- Large text shrinks together here instead of running into the next piece -->
+            <Viewbox StretchDirection="DownOnly" Margin="40,0">
+            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8" MinWidth="304">
             <StackPanel Grid.Column="0" AutomationProperties.Name="{Binding LeftPiece.AccessibleText}">
               <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                 <PathIcon Classes="bolt" Data="{StaticResource Icon.BatteryCharge}" IsVisible="{Binding LeftPiece.IsCharging, FallbackValue=False}" />
@@ -106,10 +114,11 @@
               <TextBlock Classes="soft" Text="{Binding RightPiece.Label}" HorizontalAlignment="Center" />
             </StackPanel>
             </Grid>
+            </Viewbox>
           </StackPanel>
 
           <!-- One picture of the whole device: the model's photo, or the single "?" drawing, and each level it reports under it -->
-          <StackPanel IsVisible="{Binding ShowRing}" Spacing="6">
+          <StackPanel IsVisible="{Binding ShowRing}" Spacing="8">
             <Panel Classes="standing whole">
               <ui:BatteryRing Classes="floor" Value="{Binding SummaryPercent}" HasValue="{Binding HasSummary}" Thickness="5"
                               Classes.low="{Binding SummaryIsLow}" Classes.critical="{Binding SummaryIsCritical}" />
@@ -145,15 +154,17 @@
       <TextBlock Classes="soft" Text="{Binding BatteryReasonText}" IsVisible="{Binding HasBatteryGap}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,8,0,0" />
 
       <!-- Connected to this phone or not, and the way to change it -->
-      <Grid ColumnDefinitions="*,Auto" Margin="0,8,0,0" MinHeight="{StaticResource Samaat.Mobile.Size.Touch}">
-        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" VerticalAlignment="Center" Margin="0,0,12,0">
+      <ui:SideBySide Margin="0,8,0,0" MinHeight="{StaticResource Samaat.Mobile.Size.Touch}">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" VerticalAlignment="Center">
           <Ellipse Classes="dot" Classes.on="{Binding IsConnected}" VerticalAlignment="Center" />
           <TextBlock Grid.Column="1" Text="{Binding ConnectionText}" TextWrapping="Wrap" />
         </Grid>
-        <Button Grid.Column="1" Classes="primary" Content="Connect" Command="{Binding ConnectCommand}" IsVisible="{Binding ShowConnect}" VerticalAlignment="Center" />
-        <Button Grid.Column="1" Classes="subtle stageKey" Content="Disconnect" Command="{Binding DisconnectCommand}" IsVisible="{Binding ShowDisconnect}" VerticalAlignment="Center" />
-        <ProgressBar Grid.Column="1" Classes="busy" Width="64" IsVisible="{Binding IsLinkBusy}" VerticalAlignment="Center" />
-      </Grid>
+        <Panel>
+        <Button Classes="primary" Content="Connect" Command="{Binding ConnectCommand}" IsVisible="{Binding ShowConnect}" VerticalAlignment="Center" />
+        <Button Classes="subtle stageKey" Content="Disconnect" Command="{Binding DisconnectCommand}" IsVisible="{Binding ShowDisconnect}" VerticalAlignment="Center" />
+        <ProgressBar Classes="busy" Width="64" IsVisible="{Binding IsLinkBusy}" VerticalAlignment="Center" />
+        </Panel>
+      </ui:SideBySide>
     </StackPanel>
 
     <Border Classes="sheet">
@@ -231,10 +242,10 @@
     <!-- Noise control: always shown, so a device that can't do it says why (the desktop's Sound page) -->
     <Border Classes="panel" Grid.Row="{Binding NoiseRow}">
       <StackPanel Spacing="12">
-        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+        <ui:SideBySide>
           <TextBlock Text="Noise control" Classes="panelTitle" />
-          <TextBlock Grid.Column="1" Text="{Binding NoiseDescription}" Classes="meta" IsVisible="{Binding !IsNoiseUnavailable}" TextWrapping="Wrap" TextAlignment="Right" VerticalAlignment="Center" />
-        </Grid>
+          <TextBlock Text="{Binding NoiseDescription}" Classes="meta" IsVisible="{Binding !IsNoiseUnavailable}" TextWrapping="Wrap" VerticalAlignment="Center" />
+        </ui:SideBySide>
 
         <StackPanel IsVisible="{Binding IsNoiseUnavailable}" Spacing="2">
           <TextBlock Text="Noise control unavailable" />
@@ -269,7 +280,7 @@
 
           <StackPanel Spacing="4" IsVisible="{Binding ShowAncLevel}">
             <Grid ColumnDefinitions="*,Auto">
-              <TextBlock Text="Noise cancelling strength" />
+              <TextBlock Text="Noise cancelling strength" TextWrapping="Wrap" />
               <TextBlock Grid.Column="1" Text="{Binding AncLevel, StringFormat='{}{0:0}'}" Classes="number" />
             </Grid>
             <Slider Minimum="{Binding AncMin}" Maximum="{Binding AncMax}" Value="{Binding AncLevel}" MinHeight="{StaticResource Samaat.Mobile.Size.Touch}"
@@ -279,7 +290,7 @@
 
           <StackPanel Spacing="4" IsVisible="{Binding ShowAmbientLevel}">
             <Grid ColumnDefinitions="*,Auto">
-              <TextBlock Text="Ambient sound level" />
+              <TextBlock Text="Ambient sound level" TextWrapping="Wrap" />
               <TextBlock Grid.Column="1" Text="{Binding AmbientLevel, StringFormat='{}{0:0}'}" Classes="number" />
             </Grid>
             <Slider Minimum="{Binding AmbientMin}" Maximum="{Binding AmbientMax}" Value="{Binding AmbientLevel}" MinHeight="{StaticResource Samaat.Mobile.Size.Touch}"
@@ -291,14 +302,14 @@
             <TextBlock Text="Extras" Classes="panelTitle" />
             <Grid ColumnDefinitions="*,Auto" MinHeight="{StaticResource Samaat.Mobile.Size.Touch}" IsVisible="{Binding ShowWind}">
               <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
-                <TextBlock Text="Wind noise reduction" />
+                <TextBlock Text="Wind noise reduction" TextWrapping="Wrap" />
                 <TextBlock Text="Cuts the rumble of wind on the microphones" Classes="meta" TextWrapping="Wrap" />
               </StackPanel>
               <ToggleSwitch Grid.Column="1" IsChecked="{Binding WindReduction}" AutomationProperties.Name="Wind noise reduction" />
             </Grid>
             <Grid ColumnDefinitions="*,Auto" MinHeight="{StaticResource Samaat.Mobile.Size.Touch}" IsVisible="{Binding ShowConversation}">
               <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
-                <TextBlock Text="Conversation awareness" />
+                <TextBlock Text="Conversation awareness" TextWrapping="Wrap" />
                 <TextBlock Text="Lowers your audio and lets voices through when you start talking" Classes="meta" TextWrapping="Wrap" />
               </StackPanel>
               <ToggleSwitch Grid.Column="1" IsChecked="{Binding ConversationAwareness}" AutomationProperties.Name="Conversation awareness" />

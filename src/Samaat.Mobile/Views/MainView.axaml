@@ -113,7 +113,7 @@
                             <DataTemplate x:DataType="vm:OptionViewModel">
                               <Button Classes="key" Classes.selected="{Binding IsSelected}" Command="{Binding SelectCommand}"
                                       AutomationProperties.Name="{Binding Label}">
-                                <Viewbox StretchDirection="DownOnly" Margin="6,0">
+                                <Viewbox StretchDirection="DownOnly" Margin="8,0">
                                   <TextBlock Text="{Binding ShortLabel}" />
                                 </Viewbox>
                               </Button>
@@ -235,19 +235,19 @@
         <Button Classes="nav" Classes.selected="{Binding IsEarbuds}" Command="{Binding ShowEarbudsCommand}" Margin="0,0,4,0">
           <StackPanel Spacing="2" HorizontalAlignment="Center">
             <PathIcon Data="{StaticResource Icon.Headphones}" HorizontalAlignment="Center" />
-            <TextBlock Text="Earbuds" HorizontalAlignment="Center" />
+            <Viewbox StretchDirection="DownOnly"><TextBlock Text="Earbuds" /></Viewbox>
           </StackPanel>
         </Button>
         <Button Classes="nav" Classes.selected="{Binding IsComputer}" Command="{Binding ShowComputerCommand}" Margin="4,0,4,0">
           <StackPanel Spacing="2" HorizontalAlignment="Center">
             <PathIcon Data="{StaticResource Icon.Laptop}" HorizontalAlignment="Center" />
-            <TextBlock Text="Computer" HorizontalAlignment="Center" />
+            <Viewbox StretchDirection="DownOnly"><TextBlock Text="Computer" /></Viewbox>
           </StackPanel>
         </Button>
         <Button Classes="nav" Classes.selected="{Binding IsSettings}" Command="{Binding ShowSettingsCommand}" Margin="4,0,0,0">
           <StackPanel Spacing="2" HorizontalAlignment="Center">
             <PathIcon Data="{StaticResource Icon.Settings}" HorizontalAlignment="Center" />
-            <TextBlock Text="Settings" HorizontalAlignment="Center" />
+            <Viewbox StretchDirection="DownOnly"><TextBlock Text="Settings" /></Viewbox>
           </StackPanel>
         </Button>
       </UniformGrid>

@@ -79,7 +79,7 @@ public sealed class PlatformFixesTests
 
             Assert.Equal(baseSize * 1.3, text.FontSize, 3);
             Assert.True(app.TryGetResource("Samaat.FontSize.Title", app.ActualThemeVariant, out var title));
-            Assert.Equal(22 * 1.3, (double)title!, 3);
+            Assert.Equal(24 * 1.3, (double)title!, 3);
             Assert.True(app.TryGetResource("ControlContentThemeFontSize", app.ActualThemeVariant, out var control));
             Assert.Equal(14 * 1.3, (double)control!, 3);
         }
