@@ -248,6 +248,29 @@
     <Setter Property="BorderThickness" Value="0" />
   </Style>
 
+  <!-- What a swipe uncovers. It lights up once letting go would do it. -->
+  <Style Selector="Border.swipeFront">
+    <Setter Property="Background" Value="{DynamicResource Samaat.Surface}" />
+  </Style>
+  <Style Selector="Border.swipeAction">
+    <Setter Property="Background" Value="{DynamicResource Samaat.Surface2}" />
+  </Style>
+  <Style Selector="Border.swipeAction StackPanel.act">
+    <Setter Property="Opacity" Value="0.6" />
+  </Style>
+  <Style Selector="Border.swipeAction.past">
+    <Setter Property="Background" Value="{DynamicResource Samaat.Choice}" />
+  </Style>
+  <Style Selector="Border.swipeAction.past StackPanel.act">
+    <Setter Property="Opacity" Value="1" />
+  </Style>
+  <Style Selector="Border.swipeAction.past TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource Samaat.OnChoice}" />
+  </Style>
+  <Style Selector="Border.swipeAction.past PathIcon">
+    <Setter Property="Foreground" Value="{DynamicResource Samaat.OnChoice}" />
+  </Style>
+
   <!-- Equalizer presets: the curve the earbuds reported, over its name -->
   <Style Selector="Button.eqTile">
     <Setter Property="Padding" Value="12" />

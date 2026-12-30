@@ -92,7 +92,7 @@
             <StackPanel Grid.Column="0" AutomationProperties.Name="{Binding LeftPiece.AccessibleText}">
               <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                 <PathIcon Classes="bolt" Data="{StaticResource Icon.BatteryCharge}" IsVisible="{Binding LeftPiece.IsCharging, FallbackValue=False}" />
-                <TextBlock Classes="pieceLevel" Classes.low="{Binding LeftPiece.IsLow, FallbackValue=False}" Classes.critical="{Binding LeftPiece.IsCritical, FallbackValue=False}" Text="{Binding LeftPiece.Value}" />
+                <ui:RollingDigits Classes="pieceLevel" Classes.low="{Binding LeftPiece.IsLow, FallbackValue=False}" Classes.critical="{Binding LeftPiece.IsCritical, FallbackValue=False}" Text="{Binding LeftPiece.Value}" />
                 <TextBlock Classes="pieceUnit" Text="{Binding LeftPiece.Unit}" />
               </StackPanel>
               <TextBlock Classes="soft" Text="{Binding LeftPiece.Label}" HorizontalAlignment="Center" />
@@ -100,7 +100,7 @@
             <StackPanel Grid.Column="1" AutomationProperties.Name="{Binding CasePiece.AccessibleText}">
               <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                 <PathIcon Classes="bolt" Data="{StaticResource Icon.BatteryCharge}" IsVisible="{Binding CasePiece.IsCharging, FallbackValue=False}" />
-                <TextBlock Classes="pieceLevel" Classes.low="{Binding CasePiece.IsLow, FallbackValue=False}" Classes.critical="{Binding CasePiece.IsCritical, FallbackValue=False}" Text="{Binding CasePiece.Value}" />
+                <ui:RollingDigits Classes="pieceLevel" Classes.low="{Binding CasePiece.IsLow, FallbackValue=False}" Classes.critical="{Binding CasePiece.IsCritical, FallbackValue=False}" Text="{Binding CasePiece.Value}" />
                 <TextBlock Classes="pieceUnit" Text="{Binding CasePiece.Unit}" />
               </StackPanel>
               <TextBlock Classes="soft" Text="{Binding CasePiece.Label}" HorizontalAlignment="Center" />
@@ -108,7 +108,7 @@
             <StackPanel Grid.Column="2" AutomationProperties.Name="{Binding RightPiece.AccessibleText}">
               <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                 <PathIcon Classes="bolt" Data="{StaticResource Icon.BatteryCharge}" IsVisible="{Binding RightPiece.IsCharging, FallbackValue=False}" />
-                <TextBlock Classes="pieceLevel" Classes.low="{Binding RightPiece.IsLow, FallbackValue=False}" Classes.critical="{Binding RightPiece.IsCritical, FallbackValue=False}" Text="{Binding RightPiece.Value}" />
+                <ui:RollingDigits Classes="pieceLevel" Classes.low="{Binding RightPiece.IsLow, FallbackValue=False}" Classes.critical="{Binding RightPiece.IsCritical, FallbackValue=False}" Text="{Binding RightPiece.Value}" />
                 <TextBlock Classes="pieceUnit" Text="{Binding RightPiece.Unit}" />
               </StackPanel>
               <TextBlock Classes="soft" Text="{Binding RightPiece.Label}" HorizontalAlignment="Center" />
@@ -140,7 +140,7 @@
                   <StackPanel HorizontalAlignment="Center" AutomationProperties.Name="{Binding AccessibleText}">
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                       <PathIcon Classes="bolt" Data="{StaticResource Icon.BatteryCharge}" IsVisible="{Binding IsCharging}" />
-                      <TextBlock Classes="pieceLevel" Classes.low="{Binding IsLow}" Classes.critical="{Binding IsCritical}" Text="{Binding Value}" />
+                      <ui:RollingDigits Classes="pieceLevel" Classes.low="{Binding IsLow}" Classes.critical="{Binding IsCritical}" Text="{Binding Value}" />
                       <TextBlock Classes="pieceUnit" Text="{Binding Unit}" />
                     </StackPanel>
                     <TextBlock Classes="soft" Text="{Binding Label}" HorizontalAlignment="Center" />
@@ -192,6 +192,7 @@
           <StackPanel Grid.Column="1" Margin="12,0,0,0" Spacing="2" VerticalAlignment="Center">
             <TextBlock Text="{Binding ComputerTitle}" Classes="panelTitle" TextWrapping="Wrap" />
             <TextBlock Text="{Binding ComputerStateText}" Classes="meta" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding ComputerLinkText}" Classes="meta" IsVisible="{Binding IsComputerOnline}" />
           </StackPanel>
         </Grid>
         <!-- Where the earbuds are, and where a move has got to -->

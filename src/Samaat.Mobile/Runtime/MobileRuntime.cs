@@ -3,6 +3,7 @@ using Samaat.Core.Platform;
 using Samaat.Core.Profiles;
 using Samaat.Core.Settings;
 using Samaat.Handoff;
+using Samaat.Handoff.Bluetooth;
 using Samaat.Handoff.Discovery;
 using Samaat.Handoff.Moving;
 using Samaat.Handoff.Storage;
@@ -111,7 +112,8 @@ public sealed class MobileRuntime : IAsyncDisposable
         PhoneLinkClientOptions? clientOptions = null,
         DeviceProfileDb? profiles = null,
         SettingsStore? settings = null,
-        INotifier? notifier = null)
+        INotifier? notifier = null,
+        IBluetoothLink? bluetooth = null)
     {
         Profiles = profiles ?? DeviceProfileDb.Empty;
         Settings = settings;
@@ -123,7 +125,7 @@ public sealed class MobileRuntime : IAsyncDisposable
         Audio = audio;
         Platform = platform;
         PhoneName = phoneName;
-        Computer = new PhoneLinkClient(store, phoneName, new PhoneAgent(audio), beacons, Time, clientOptions);
+        Computer = new PhoneLinkClient(store, phoneName, new PhoneAgent(audio), beacons, Time, clientOptions, bluetooth);
     }
 
     /// <summary>The settings file, or null when the app runs without one (tests, simulator).</summary>

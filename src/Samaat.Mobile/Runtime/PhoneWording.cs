@@ -1,3 +1,5 @@
+using Samaat.UI.Help;
+
 namespace Samaat.Mobile.Runtime;
 
 /// <summary>
@@ -11,12 +13,14 @@ namespace Samaat.Mobile.Runtime;
 /// <param name="NoBattery">The earbuds have no level Samaat can read.</param>
 /// <param name="NoNoiseControl">Samaat has no way to their noise control.</param>
 /// <param name="NotificationsOff">Alerts are on in Samaat and off in the phone.</param>
+/// <param name="ComputerNear">What the phone and the computer need to find each other.</param>
 /// <param name="ComputerFound">Under a computer that can be paired with.</param>
 /// <param name="MovingIsFor">On the Computer page before pairing: what pairing is good for.</param>
 /// <param name="Moving">On the Computer page: how a move works from here.</param>
+/// <param name="Help">Whose answers the help page shows.</param>
 public sealed record PhoneWording(
     string NoEarbuds, IReadOnlyList<GuideStep> EarbudSteps, string OpenSettings, string TurnOnBluetooth, string NoBattery, string NoNoiseControl,
-    string NotificationsOff, string ComputerFound, string MovingIsFor, string Moving)
+    string NotificationsOff, string ComputerNear, string ComputerFound, string MovingIsFor, string Moving, HelpFor Help)
 {
     public static PhoneWording Android { get; } = new(
         NoEarbuds: "No earbuds paired yet",
@@ -31,9 +35,11 @@ public sealed record PhoneWording(
         NoBattery: "This device reports no battery level",
         NoNoiseControl: "Samaat can't control noise cancelling on this device yet. That needs support for this model's own protocol.",
         NotificationsOff: "Notifications are off for Samaat in Android settings",
+        ComputerNear: "Both on the same Wi-Fi, or paired in Bluetooth settings",
         ComputerFound: "Ready to pair",
         MovingIsFor: "Move your earbuds between the two in one tap",
-        Moving: "Open an earbuds page to move them between this phone and the computer. Either side can start the move.");
+        Moving: "Open an earbuds page to move them between this phone and the computer. Either side can start the move.",
+        Help: HelpFor.Phone);
 
     public static PhoneWording IPhone { get; } = new(
         NoEarbuds: "No earbuds in use yet",
@@ -48,9 +54,11 @@ public sealed record PhoneWording(
         NoBattery: "Apple doesn't let apps read this level, and these earbuds don't send it to Samaat. The iPhone's Batteries widget may show it.",
         NoNoiseControl: "Samaat can't reach noise control on these earbuds from an iPhone. Apple lets apps use only Bluetooth Low Energy, and Samaat found no noise control it knows there.",
         NotificationsOff: "Notifications are off for Samaat in the iPhone's settings",
+        ComputerNear: "Both on the same Wi-Fi",
         ComputerFound: "Samaat is running there",
         MovingIsFor: "Move your earbuds between the two without pairing them again",
-        Moving: "Open an earbuds page to move them. Keep Samaat open on this iPhone while they move: Apple pauses apps you leave, and only you can connect or disconnect earbuds here, so Samaat asks for a tap.");
+        Moving: "Open an earbuds page to move them. Keep Samaat open on this iPhone while they move: Apple pauses apps you leave, and only you can connect or disconnect earbuds here, so Samaat asks for a tap.",
+        Help: HelpFor.IPhone);
 }
 
 /// <summary>One numbered step of an empty page.</summary>

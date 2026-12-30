@@ -18,7 +18,7 @@ The iPhone app is the same app as on Android, with less behind it, because Apple
 | Earbuds in use now, and the ones used before | Yes | iOS tells an app only what it's playing through, so Samaat remembers them. |
 | Battery per bud, noise control, equalizer | **Only some models** (below) | They need the earbuds' own protocol over Bluetooth Low Energy. |
 | Move earbuds to or from the computer | Yes, **with a tap from you**, and with Samaat open | No app may connect or disconnect headphones, and iOS pauses apps you leave. |
-| Pair with the computer | Yes | Samaat looks for the computer on your Wi-Fi. No change on the computer. |
+| Pair with the computer | Yes, **on the same Wi-Fi** | Samaat looks for the computer on your Wi-Fi. No change on the computer. The link straight over Bluetooth that Android has uses classic Bluetooth, which Apple keeps from apps. |
 | Battery alerts | Only while Samaat is open | Same pause. |
 | Share audio, change the output silently | No | No such thing for apps. |
 

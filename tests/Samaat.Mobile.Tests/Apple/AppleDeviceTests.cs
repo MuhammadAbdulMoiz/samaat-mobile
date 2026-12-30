@@ -326,5 +326,12 @@ public sealed class AppleDeviceTests : IAsyncLifetime
         Assert.Equal(words.EarbudSteps, main.EmptySteps);
         Assert.All(new[] { words.NoEarbuds, words.OpenSettings, words.MovingIsFor, words.NoBattery, words.NoNoiseControl, words.NotificationsOff, words.Moving },
             text => Assert.DoesNotContain("Android", text, StringComparison.Ordinal));
+
+        // The Computer page and Help promise only what an iPhone can do: no link over Bluetooth, no list of paired earbuds, no swipe to connect.
+        Assert.Equal("Both on the same Wi-Fi", main.Computer.NearText);
+        Assert.NotEmpty(main.Help.Topics);
+        Assert.Contains(main.Help.Topics, t => t.Answer.Contains("while Samaat is open", StringComparison.Ordinal));
+        Assert.DoesNotContain(main.Help.Topics, t => t.Answer.Contains("swipe", StringComparison.OrdinalIgnoreCase) || t.Answer.Contains("your phone's Bluetooth", StringComparison.Ordinal));
+        Assert.Equal(main.Help.Topics.Count, main.Help.Topics.Select(t => t.Question).Distinct().Count());
     }
 }

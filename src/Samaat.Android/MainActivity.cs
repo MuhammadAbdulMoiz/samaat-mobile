@@ -29,12 +29,14 @@ public class MainActivity : AvaloniaMainActivity<MobileApp>
         AndroidHost.Foreground = this;
         // Back from settings or another app: check the computer link and Bluetooth again straight away.
         var runtime = AndroidHost.Get(this);
-        runtime.Computer.Wake();
         AndroidHost.Audio?.Refresh();
+        runtime.Computer.LookForComputer();
         // "Remove animations" may have changed while Samaat was in the background.
         MobileApp.Shell?.RefreshMotion();
         // The font size may have changed too (Avalonia ignores it, so the phone applies it itself).
         MobileApp.Shell?.RefreshFontScale();
+        // A phone that travelled: .NET keeps the time zone it started in.
+        TimeZoneInfo.ClearCachedData();
         // Notifications are on but Android had no screen to ask from earlier: ask now that there is one.
         MobileApp.Shell?.CheckNotificationPermission();
     }

@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Samaat.Core.Devices;
 using Samaat.Handoff;
+using Samaat.Handoff.Bluetooth;
 using Samaat.Handoff.Pairing;
 using Samaat.Handoff.Protocol;
 using Samaat.Mobile.Diagnostics;
@@ -20,7 +21,7 @@ public sealed partial class ComputerViewModel : ObservableObject, IDisposable
     private readonly Action<string> _onMessage;
     private readonly ITimer _timer;
     private PairingSession? _session;
-    private NearbyComputer? _pairingWith;
+    private PairableComputer? _pairingWith;
 
     public ComputerViewModel(MobileRuntime runtime, Action<Action> post, Action<string> onMessage)
     {
@@ -66,7 +67,11 @@ public sealed partial class ComputerViewModel : ObservableObject, IDisposable
 
     public bool HasNearby => Nearby.Count > 0;
 
-    public bool ShowSearching => !HasNearby;
+    /// <summary>Until one announces that it's ready. A computer from the Bluetooth list may not be, so the search goes on beside it.</summary>
+    public bool ShowSearching => !Nearby.Any(n => n.Computer.WiFi is not null);
+
+    /// <summary>What the two need to find each other.</summary>
+    public string NearText => _runtime.Platform.Words.ComputerNear;
 
     /// <summary>What to know before moving earbuds from this phone.</summary>
     public string MovingText => _runtime.Platform.Words.Moving;
@@ -104,9 +109,9 @@ public sealed partial class ComputerViewModel : ObservableObject, IDisposable
 
     public Task PendingPairing { get; private set; } = Task.CompletedTask;
 
-    private Task BeginAsync(NearbyComputer computer) => PendingPairing = BeginPairingAsync(computer);
+    private Task BeginAsync(PairableComputer computer) => PendingPairing = BeginPairingAsync(computer);
 
-    private async Task BeginPairingAsync(NearbyComputer computer)
+    private async Task BeginPairingAsync(PairableComputer computer)
     {
         if (IsDialing || _session is not null)
         {
@@ -118,7 +123,9 @@ public sealed partial class ComputerViewModel : ObservableObject, IDisposable
         PairingSession session;
         try
         {
-            session = await Link.BeginPairingAsync(computer.Endpoint);
+            session = computer.WiFi is { } wifi
+                ? await Link.BeginPairingAsync(wifi.Endpoint)
+                : await Link.BeginPairingAsync(computer.Bluetooth!);
         }
         catch (HandshakeException ex)
         {
@@ -161,7 +168,7 @@ public sealed partial class ComputerViewModel : ObservableObject, IDisposable
         }
 
         IsAnswering = true;
-        var paired = await Link.FinishPairingAsync(session, true, endpoint: _pairingWith?.Endpoint);
+        var paired = await Link.FinishPairingAsync(session, true, endpoint: _pairingWith?.WiFi?.Endpoint, bluetooth: _pairingWith?.Bluetooth?.Address);
         var name = _pairingWith?.Name ?? "the computer";
         Reset();
         if (paired)
@@ -235,9 +242,10 @@ public sealed partial class ComputerViewModel : ObservableObject, IDisposable
         IsOnline = Link.State == ComputerLinkState.Online;
         StatusText = Link.State switch
         {
-            ComputerLinkState.Online => "Connected",
+            ComputerLinkState.Online => Link.Link == LinkKind.Bluetooth ? "Connected over Bluetooth" : "Connected over Wi-Fi",
+            _ when Link.IsBluetoothReady => "Ready over Bluetooth, connects when you move earbuds",
             ComputerLinkState.Connecting => "Connecting…",
-            ComputerLinkState.Searching => "Looking for it on this Wi-Fi…",
+            ComputerLinkState.Searching => Link.BluetoothBlocker is { } blocker ? $"Looking for it on this Wi-Fi. {blocker}" : "Looking for it on this Wi-Fi…",
             _ => "Not paired",
         };
         LinkError = IsOnline ? null : Link.LastError;
@@ -250,7 +258,15 @@ public sealed partial class ComputerViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(HasComputerEarbuds));
         OnPropertyChanged(nameof(ComputerEarbudsTitle));
 
-        var nearby = Link.PairableComputers;
+        // One line per computer: when it's heard on the Wi-Fi, that's the way to pair with it.
+        var wifi = Link.PairableComputers;
+        PairableComputer[] nearby =
+        [
+            .. wifi.Select(c => new PairableComputer(c.Name, c, null)),
+            .. IsPaired ? [] : Link.BluetoothComputers
+                .Where(b => !wifi.Any(c => string.Equals(c.Name, b.Name, StringComparison.OrdinalIgnoreCase)))
+                .Select(b => new PairableComputer(b.Name, null, b)),
+        ];
         if (!nearby.SequenceEqual(Nearby.Select(n => n.Computer)))
         {
             Nearby.Clear();
@@ -279,13 +295,16 @@ public sealed partial class ComputerViewModel : ObservableObject, IDisposable
 
 public sealed record ComputerEarbudsViewModel(string Name, bool IsConnected, string StateText, bool IsEarbuds);
 
-public sealed class NearbyComputerViewModel(NearbyComputer computer, string detail, Func<NearbyComputer, Task> pair)
+/// <summary>A computer to pair with: heard on the Wi-Fi, or in the phone's Bluetooth settings.</summary>
+public sealed record PairableComputer(string Name, NearbyComputer? WiFi, BluetoothPeer? Bluetooth);
+
+public sealed class NearbyComputerViewModel(PairableComputer computer, string wiFiDetail, Func<PairableComputer, Task> pair)
 {
-    public NearbyComputer Computer { get; } = computer;
+    public PairableComputer Computer { get; } = computer;
 
     public string Name => Computer.Name;
 
-    public string Detail => detail;
+    public string Detail => Computer.WiFi is not null ? wiFiDetail : "Over Bluetooth";
 
     public string PairAccessibleName => $"Pair with {Name}";
 

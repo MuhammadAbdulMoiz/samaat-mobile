@@ -23,13 +23,17 @@ public sealed record ComputerMoveState(
     /// <param name="address">These earbuds' normalised Bluetooth address, or null when unknown.</param>
     /// <param name="isConnectedHere">Whether the earbuds are connected to this phone.</param>
     /// <param name="isMoving">Whether a move is already running.</param>
+    /// <param name="bluetoothReady">There is no link right now, but a move can open one over Bluetooth.</param>
+    /// <param name="bluetoothBlocker">Why the computer can't be reached over Bluetooth either, when that's known.</param>
     public static ComputerMoveState From(string? computerName, bool online, IReadOnlyList<PeerDevice> computerDevices, string? address,
-        bool isConnectedHere, bool isMoving)
+        bool isConnectedHere, bool isMoving, bool bluetoothReady = false, string? bluetoothBlocker = null)
     {
         var name = computerName ?? "your computer";
         var there = address is null ? null : computerDevices.FirstOrDefault(d => d.Address == address);
         var text =
             computerName is null ? "Pair Samaat with your computer to move these earbuds between it and this phone, even if they connect to one device at a time"
+            : !online && bluetoothReady ? $"Ready over Bluetooth. Keep this phone near {name}."
+            : !online && bluetoothBlocker is not null ? $"Can't reach {name} on this Wi-Fi. {bluetoothBlocker}"
             : !online ? $"Can't reach {name}. Samaat must be running there, on the same Wi-Fi."
             : address is null ? "Samaat doesn't know these earbuds' Bluetooth address"
             : there is null ? $"{name} doesn't have these earbuds paired"
@@ -37,7 +41,9 @@ public sealed record ComputerMoveState(
             : there.Connected ? $"Playing on {name}"
             : isConnectedHere ? $"{name} can take these earbuds"
             : $"Not connected to {name} or this phone";
-        var ready = online && there is { CanConnect: true } && !isMoving;
+        // Without a link nothing is known about the computer's side yet; the move opens one and asks before it changes anything.
+        var isOpenEnded = !online && bluetoothReady && address is not null;
+        var ready = !isMoving && (isOpenEnded || (online && there is { CanConnect: true }));
         return new ComputerMoveState(
             Title: computerName ?? "Your computer",
             SendText: $"Move to {name}",
@@ -45,7 +51,7 @@ public sealed record ComputerMoveState(
             IsOnline: online,
             ShowPair: computerName is null,
             ComputerHasThem: online && there?.Connected == true,
-            CanSend: ready && !there!.Connected,
+            CanSend: ready && there?.Connected != true,
             CanBringHere: ready && !isConnectedHere);
     }
 }

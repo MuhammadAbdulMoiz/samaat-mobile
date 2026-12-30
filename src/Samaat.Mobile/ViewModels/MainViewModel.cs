@@ -35,6 +35,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public MainViewModel(MobileRuntime runtime, Action<Action>? post = null)
     {
         _runtime = runtime;
+        Help = new(runtime.Platform.Words.Help);
         _post = post ?? (a => Dispatcher.UIThread.Post(a));
         Computer = new ComputerViewModel(runtime, _post, ShowMessage);
         Settings = new SettingsViewModel(runtime.Settings, ThemePolicy.Apply, AccentPalette.Apply, runtime.Alerts, runtime.Platform.RequestNotificationPermissionAsync, _post, runtime.Platform.Words);
@@ -80,7 +81,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     public bool HasDevices => Devices.Count > 0;
 
-    public bool ShowEmpty => IsEarbuds && SelectedDevice is null && !HasDevices && !HasBanner;
+    public bool ShowEmpty => IsEarbuds && SelectedDevice is null && !HasDevices && !HasBanner && !IsLooking && !IsHelpOpen;
+
+    /// <summary>The first look for earbuds is under way: the list's outline, instead of saying there are none.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowEmpty), nameof(ShowLooking))]
+    public partial bool IsLooking { get; private set; }
+
+    public bool ShowLooking => IsLooking && IsEarbuds && SelectedDevice is null && !HasDevices && !HasBanner && !IsHelpOpen;
 
     public string EmptyText => _runtime.Platform.Words.NoEarbuds;
 
@@ -89,7 +97,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public string OpenSettingsText => _runtime.Platform.Words.OpenSettings;
 
     /// <summary>Nothing to list because Bluetooth is off or not allowed: the page itself says so, instead of a strip over nothing.</summary>
-    public bool ShowBlocked => IsEarbuds && SelectedDevice is null && !HasDevices && HasBanner;
+    public bool ShowBlocked => IsEarbuds && SelectedDevice is null && !HasDevices && HasBanner && !IsHelpOpen;
 
     /// <summary>The same words as the strip, set as a heading.</summary>
     public string? BlockedText => BannerText?.TrimEnd('.');
@@ -99,11 +107,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public bool ShowBanner => HasBanner && !ShowBlocked;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsEarbuds), nameof(IsComputer), nameof(IsSettings), nameof(ShowDeviceList), nameof(ShowDevice), nameof(ShowDiagnostics), nameof(ShowEmpty), nameof(ShowBlocked), nameof(ShowBanner), nameof(Title), nameof(HasLongTitle), nameof(CanGoBack), nameof(ShowBrand))]
+    [NotifyPropertyChangedFor(nameof(IsEarbuds), nameof(IsComputer), nameof(IsSettings), nameof(ShowLooking), nameof(ShowHelp), nameof(ShowComputerPage), nameof(ShowSettingsPage), nameof(ShowDeviceList), nameof(ShowDevice), nameof(ShowDiagnostics), nameof(ShowEmpty), nameof(ShowBlocked), nameof(ShowBanner), nameof(Title), nameof(HasLongTitle), nameof(CanGoBack), nameof(CanOpenHelp), nameof(ShowBrand))]
     public partial MobileTab Tab { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowDeviceList), nameof(ShowDevice), nameof(ShowDiagnostics), nameof(ShowEmpty), nameof(ShowBlocked), nameof(ShowBanner), nameof(Title), nameof(HasLongTitle), nameof(CanGoBack), nameof(ShowBrand))]
+    [NotifyPropertyChangedFor(nameof(ShowDeviceList), nameof(ShowDevice), nameof(ShowDiagnostics), nameof(ShowLooking), nameof(ShowEmpty), nameof(ShowBlocked), nameof(ShowBanner), nameof(Title), nameof(HasLongTitle), nameof(CanGoBack), nameof(CanOpenHelp), nameof(ShowBrand))]
     public partial DeviceItemViewModel? SelectedDevice { get; set; }
 
     public bool IsEarbuds => Tab == MobileTab.Earbuds;
@@ -112,25 +120,25 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     public bool IsSettings => Tab == MobileTab.Settings;
 
-    public bool ShowDeviceList => IsEarbuds && SelectedDevice is null && HasDevices;
+    public bool ShowDeviceList => IsEarbuds && SelectedDevice is null && HasDevices && !IsHelpOpen;
 
     public bool ShowDevice => IsEarbuds && SelectedDevice is not null && Diagnostics is null;
 
     public bool ShowDiagnostics => IsEarbuds && Diagnostics is not null;
 
-    public bool CanGoBack => ShowDevice || ShowDiagnostics;
+    public bool CanGoBack => ShowDevice || ShowDiagnostics || ShowHelp;
 
     /// <summary>The brand mark sits beside "Samaat" on the home screen only, as in the desktop sidebar.</summary>
-    public bool ShowBrand => IsEarbuds && SelectedDevice is null;
+    public bool ShowBrand => IsEarbuds && SelectedDevice is null && !IsHelpOpen;
 
     /// <summary>A name that would fill the header with four lines is set smaller, so the page under it stays in view.</summary>
     public bool HasLongTitle => Title.Length > 24;
 
-    public string Title => ShowDiagnostics ? "Diagnostics" : ShowDevice ? SelectedDevice!.Name : IsComputer ? "Computer" : IsSettings ? "Settings" : "Samaat";
+    public string Title => ShowHelp ? "Help" : ShowDiagnostics ? "Diagnostics" : ShowDevice ? SelectedDevice!.Name : IsComputer ? "Computer" : IsSettings ? "Settings" : "Samaat";
 
     /// <summary>Something stops Samaat working (a permission, Bluetooth off), with a button that fixes it.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasBanner), nameof(BlockedText), nameof(BlockedHint), nameof(ShowEmpty), nameof(ShowBlocked), nameof(ShowBanner))]
+    [NotifyPropertyChangedFor(nameof(HasBanner), nameof(BlockedText), nameof(BlockedHint), nameof(ShowLooking), nameof(ShowEmpty), nameof(ShowBlocked), nameof(ShowBanner))]
     public partial string? BannerText { get; set; }
 
     [ObservableProperty]
@@ -154,7 +162,17 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         // Asks only for what is missing. After an update that can be a permission Android grants without a question.
         await _runtime.Platform.RequestPermissionsAsync();
         _runtime.Platform.KeepLinkAlive(true);
-        await _runtime.StartAsync();
+        IsLooking = true;
+        try
+        {
+            await _runtime.StartAsync();
+        }
+        finally
+        {
+            // Posted, like the devices it found, so the list and not "none" is what replaces the outline.
+            _post(() => IsLooking = false);
+        }
+
         RefreshBanner();
         RefreshMotion();
     }
@@ -164,6 +182,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         // The Earbuds key also leaves a device page, which is a step back, not across.
         LastMove = Tab == MobileTab.Earbuds ? PageMove.Back : PageMove.Across;
+        IsHelpOpen = false;
         Tab = MobileTab.Earbuds;
         SelectedDevice = null;
     }
@@ -177,6 +196,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private void GoAcross(MobileTab tab)
     {
         LastMove = PageMove.Across;
+        IsHelpOpen = false;
         Tab = tab;
     }
 
@@ -192,6 +212,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public bool GoBack()
     {
         LastMove = CanGoBack ? PageMove.Back : PageMove.Across;
+        if (IsHelpOpen)
+        {
+            IsHelpOpen = false;
+            return true;
+        }
+
         if (Diagnostics is not null)
         {
             CloseDiagnostics();
@@ -314,6 +340,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(HasDevices));
         OnPropertyChanged(nameof(ShowDeviceList));
         OnPropertyChanged(nameof(ShowEmpty));
+        OnPropertyChanged(nameof(ShowLooking));
         OnPropertyChanged(nameof(ShowBlocked));
         OnPropertyChanged(nameof(ShowBanner));
     }

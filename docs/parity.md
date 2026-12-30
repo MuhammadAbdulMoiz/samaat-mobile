@@ -50,6 +50,15 @@ What the phone app has of the desktop app (`external/samaat.io/src/Samaat.App`),
 | Technical details (Bluetooth services, IDs) | Done | Closed by default. |
 | Event log | Done | Closed by default. |
 
+## Help
+
+| Desktop | Phone | Notes |
+|---|---|---|
+| Help page with search | Done | The ? on every tab. The answers are shared, with the phone's own where they differ. |
+| Keyboard shortcuts, keys shown while Ctrl or Alt is held | N/A | On the phone a swipe on the list connects or disconnects. |
+| Several messages in one pile | N/A | The phone shows one message at a time. |
+| Whose work is inside, in About | Done | Same list. |
+
 ## Settings
 
 | Desktop | Phone | Notes |

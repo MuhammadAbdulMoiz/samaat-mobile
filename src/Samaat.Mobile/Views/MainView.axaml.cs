@@ -4,7 +4,9 @@ using Avalonia.Controls;
 using Avalonia.Controls.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Samaat.Mobile.ViewModels;
+using Samaat.UI.Controls;
 
 namespace Samaat.Mobile.Views;
 
@@ -25,6 +27,22 @@ public partial class MainView : UserControl
         InitializeComponent();
         DeviceStage.Anchor = DevicePage.StandsHere;
         DataContextChanged += (_, _) => Attach();
+        AddHandler(Button.ClickEvent, OnClick);
+    }
+
+    // A tapped card grows into the page it opens. This runs before the button's command changes the page.
+    private void OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (e.Source is Button { DataContext: DeviceItemViewModel } button && button.Classes.Contains("deviceRow") && _topLevel is { } root
+            && button.FindAncestorOfType<Border>(false, b => b.Classes.Contains("deviceCard")) is { } card && card.TranslatePoint(default, root) is { } at)
+        {
+            var grows = Reveal.Start(root, new Rect(at, card.Bounds.Size), card.CornerRadius.TopLeft, TimeSpan.FromMilliseconds(360), () => _viewModel?.ShowDevice == true);
+            Classes.Set("growing", grows);
+        }
+        else
+        {
+            Classes.Set("growing", false);
+        }
     }
 
     private void Attach()
@@ -46,6 +64,7 @@ public partial class MainView : UserControl
     private static string PageOf(MainViewModel? viewModel) => viewModel switch
     {
         null => "",
+        { ShowHelp: true } => "help",
         { ShowDiagnostics: true } => "diagnostics",
         { ShowDevice: true } => "device",
         _ => viewModel.Tab.ToString(),
