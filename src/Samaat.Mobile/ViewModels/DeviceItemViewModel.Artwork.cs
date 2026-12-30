@@ -27,6 +27,10 @@ public sealed partial class DeviceItemViewModel
 
     public bool HasArtworkImage => ArtworkImage is not null;
 
+    /// <summary>The light this device stands in, from its own picture.</summary>
+    [ObservableProperty]
+    public partial Avalonia.Media.Color Tone { get; set; } = UI.Controls.StageTone.Neutral;
+
     /// <summary>The list row's picture when there's no photo: a drawn pair of buds, or headphones.</summary>
     public bool ShowDrawnBuds => !HasArtworkImage && HasBuds;
 
@@ -51,10 +55,12 @@ public sealed partial class DeviceItemViewModel
 
     /// <summary>Left bud, right bud and case with their levels, in photos or drawn; "–" when not reported.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Buds), nameof(CasePiece))]
+    [NotifyPropertyChangedFor(nameof(LeftPiece), nameof(RightPiece), nameof(CasePiece))]
     public partial IReadOnlyList<PieceFigureViewModel> Pieces { get; set; } = [];
 
-    public IEnumerable<PieceFigureViewModel> Buds => Pieces.Take(2);
+    public PieceFigureViewModel? LeftPiece => Pieces.Count > 0 ? Pieces[0] : null;
+
+    public PieceFigureViewModel? RightPiece => Pieces.Count > 1 ? Pieces[1] : null;
 
     public PieceFigureViewModel? CasePiece => Pieces.Count > 2 ? Pieces[2] : null;
 
@@ -83,6 +89,7 @@ public sealed partial class DeviceItemViewModel
             var oldImage = ArtworkImage;
             var oldParts = _partBitmaps;
             ArtworkImage = Load(look.Profile?.Image);
+            Tone = UI.Controls.StageTone.Of(ArtworkImage);
             if (look.Profile is not null && ArtworkImage is null)
             {
                 look = _look = new ResolvedLook(ReportsBuds ? LookKind.UnknownPieces : LookKind.UnknownSingle); // no photo to show

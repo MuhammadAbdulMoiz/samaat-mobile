@@ -7,20 +7,30 @@
   <StackPanel Spacing="16">
 
     <!-- Paired: status and forget -->
-    <Border Classes="panel" IsVisible="{Binding IsPaired}">
-      <StackPanel Spacing="12">
-        <Grid ColumnDefinitions="Auto,*">
-          <Border Classes="optionIcon" Classes.on="{Binding IsOnline}" VerticalAlignment="Center">
-            <PathIcon Data="{StaticResource Icon.Laptop}" Width="16" Height="16" />
-          </Border>
-          <StackPanel Grid.Column="1" Margin="12,0,0,0" Spacing="2" VerticalAlignment="Center">
-            <TextBlock Text="{Binding ComputerName}" Classes="panelTitle" TextWrapping="Wrap" />
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <Ellipse Classes="dot" Classes.on="{Binding IsOnline}" VerticalAlignment="Center" />
-              <TextBlock Text="{Binding StatusText}" Classes="meta" TextTrimming="CharacterEllipsis" />
-            </StackPanel>
-          </StackPanel>
+    <Border Classes="hero" IsVisible="{Binding IsPaired}">
+     <StackPanel>
+      <!-- The lights are up while the two can hear each other -->
+      <Panel Height="124" ClipToBounds="True">
+        <ui:LitStage Classes.away="{Binding !IsOnline}" Reach="0.6" Anchor="{Binding #LinkedPair}" Floor="26" InnerRing="150" />
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="28,0" VerticalAlignment="Center">
+          <Border Classes="iconTile big stageKey"><PathIcon Data="{StaticResource Icon.Laptop}" /></Border>
+          <ui:MoveTrack x:Name="LinkedPair" Grid.Column="1" Position="0.5">
+            <Panel>
+              <PathIcon Data="{StaticResource Icon.Link}" Width="24" Height="24" Foreground="{DynamicResource Samaat.Stage.Live}" IsVisible="{Binding IsOnline}" />
+              <PathIcon Data="{StaticResource Icon.Disconnect}" Width="24" Height="24" Foreground="{DynamicResource Samaat.Stage.Soft}" IsVisible="{Binding !IsOnline}" />
+            </Panel>
+          </ui:MoveTrack>
+          <Border Grid.Column="2" Classes="iconTile big stageKey"><PathIcon Data="{StaticResource Icon.Phone}" /></Border>
         </Grid>
+      </Panel>
+      <StackPanel Spacing="12" Margin="16">
+        <StackPanel Spacing="2">
+          <TextBlock Text="{Binding ComputerName}" Classes="title" TextWrapping="Wrap" />
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+            <Ellipse Classes="dot" Classes.on="{Binding IsOnline}" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Text="{Binding StatusText}" Classes="meta" TextWrapping="Wrap" />
+          </Grid>
+        </StackPanel>
         <Border Classes="alert" IsVisible="{Binding HasLinkError}">
           <TextBlock Text="{Binding LinkError}" TextWrapping="Wrap" />
         </Border>
@@ -41,6 +51,7 @@
           </StackPanel>
         </Border>
       </StackPanel>
+     </StackPanel>
     </Border>
 
     <!-- The computer's earbuds, so you can see where they are before moving them -->
@@ -80,16 +91,16 @@
     <Border Classes="hero appear" IsVisible="{Binding ShowCode}">
       <StackPanel>
         <Panel Height="108" ClipToBounds="True">
-          <ui:SoundWaves Classes="heroRings quiet" Count="6" Reach="0" />
+          <ui:LitStage Reach="0.6" Anchor="{Binding #CodePair}" Floor="26" InnerRing="150" />
           <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="28,0" VerticalAlignment="Center">
-            <Border Classes="iconTile big"><PathIcon Data="{StaticResource Icon.Laptop}" /></Border>
-            <ui:MoveTrack Grid.Column="1" Position="0.5">
-              <PathIcon Data="{StaticResource Icon.Link}" Width="24" Height="24" Foreground="{DynamicResource Samaat.Accent}" />
+            <Border Classes="iconTile big stageKey"><PathIcon Data="{StaticResource Icon.Laptop}" /></Border>
+            <ui:MoveTrack x:Name="CodePair" Grid.Column="1" Position="0.5">
+              <PathIcon Data="{StaticResource Icon.Link}" Width="24" Height="24" Foreground="{DynamicResource Samaat.Stage.Live}" />
             </ui:MoveTrack>
-            <Border Grid.Column="2" Classes="iconTile big"><PathIcon Data="{StaticResource Icon.Phone}" /></Border>
+            <Border Grid.Column="2" Classes="iconTile big stageKey"><PathIcon Data="{StaticResource Icon.Phone}" /></Border>
           </Grid>
         </Panel>
-        <StackPanel Spacing="16" Margin="20,0,20,20">
+        <StackPanel Spacing="16" Margin="20">
           <TextBlock Text="{Binding PairingTitle}" Classes="panelTitle" TextWrapping="Wrap" TextAlignment="Center" />
           <TextBlock Text="{Binding Code}" Classes="code" AutomationProperties.Name="Pairing code" HorizontalAlignment="Center" />
           <TextBlock Classes="meta" TextWrapping="Wrap" TextAlignment="Center" Text="Check that the computer shows the same code, then tap Pair on both" />
@@ -107,19 +118,19 @@
     <Border Classes="hero" IsVisible="{Binding ShowNearby}">
       <StackPanel>
         <Panel Height="148" ClipToBounds="True">
-          <ui:SoundWaves Classes="heroRings quiet" Count="6" Reach="0" />
+          <ui:LitStage Reach="0.6" Anchor="{Binding #NearbyPair}" Floor="26" InnerRing="150" />
           <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="28,0" VerticalAlignment="Center">
-            <Border Classes="iconTile big"><PathIcon Data="{StaticResource Icon.Laptop}" /></Border>
-            <ui:MoveTrack Grid.Column="1" Position="0.5">
+            <Border Classes="iconTile big stageKey"><PathIcon Data="{StaticResource Icon.Laptop}" /></Border>
+            <ui:MoveTrack x:Name="NearbyPair" Grid.Column="1" Position="0.5">
               <StackPanel Orientation="Horizontal" Spacing="4">
                 <ui:BudArt Piece="LeftBud" Height="64" />
                 <ui:BudArt Piece="RightBud" Height="64" />
               </StackPanel>
             </ui:MoveTrack>
-            <Border Grid.Column="2" Classes="iconTile big"><PathIcon Data="{StaticResource Icon.Phone}" /></Border>
+            <Border Grid.Column="2" Classes="iconTile big stageKey"><PathIcon Data="{StaticResource Icon.Phone}" /></Border>
           </Grid>
         </Panel>
-        <StackPanel Spacing="20" Margin="20,4,20,20">
+        <StackPanel Spacing="20" Margin="20,24,20,20">
           <StackPanel Spacing="4">
             <TextBlock Text="Pair with a computer" Classes="title" TextAlignment="Center" TextWrapping="Wrap" />
             <TextBlock Text="{Binding MovingIsForText}" Classes="meta" TextAlignment="Center" TextWrapping="Wrap" />

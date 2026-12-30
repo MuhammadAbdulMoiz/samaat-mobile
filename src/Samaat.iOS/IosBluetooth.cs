@@ -20,7 +20,8 @@ internal sealed class IosBleRadio : CBCentralManagerDelegate, IBleRadio
     // Services earbuds have open while connected to the iPhone. iOS lists connected devices only by service.
     private static readonly CBUUID[] EarbudServices =
         [.. new[] { "1800", "180A", "180F", "AE00", "FE2C", "FEBE", "011CF5DA-0000-1000-8000-00805F9B34FB",
-            "0000079A-D102-11E1-9B23-00025B00A5A5", "00001100-D102-11E1-9B23-00025B00A5A5" }.Select(CBUUID.FromString)];
+            "0000079A-D102-11E1-9B23-00025B00A5A5", "00001100-D102-11E1-9B23-00025B00A5A5",
+            "65786365-6C70-6F69-6E74-2E636F6D0000", "A001" /* JBL, QCY */ }.Select(CBUUID.FromString)];
 
     private readonly DispatchQueue _queue = new("io.samaat.bluetooth");
     private readonly Lock _gate = new();

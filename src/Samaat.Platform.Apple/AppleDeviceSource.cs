@@ -215,7 +215,7 @@ public sealed class AppleDeviceSource : IDeviceSource
         if (link is not null && resolution is { Kind: DriverResolutionKind.Driver, Driver: { } driver, Entry: { } entry })
         {
             using var budget = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            budget.CancelAfter(OpenBudget);
+            budget.CancelAfter(driver.OpenBudget ?? OpenBudget);
             try
             {
                 var opened = await driver.OpenAsync(new DriverContext(resolvedBy, entry, new AppleTransports(link), _time), budget.Token);

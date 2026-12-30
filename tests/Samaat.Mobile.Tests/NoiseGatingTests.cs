@@ -124,6 +124,49 @@ public sealed class NoiseGatingTests
         Assert.Equal("no", item.ErrorText);
     }
 
+    [Theory]
+    [InlineData(CapabilityAccess.ReadWrite, Verification.Verified, "Transparency is on")]
+    [InlineData(CapabilityAccess.ReadWrite, Verification.Unverified, "Transparency is on. Not tried on a real pair yet.")]
+    [InlineData(CapabilityAccess.ReadOnly, Verification.Unverified, "Transparency is on. Change it on your headphones.")]
+    public void TheStatus_SaysWhetherAnybodyTriedIt_AndWhereToChangeIt(CapabilityAccess access, Verification verification, string expected)
+    {
+        var (item, noise, _) = Make(Selector, access: access);
+        noise!.Verification = verification;
+
+        noise.Publish(new NoiseControlState(NoiseMode.Transparency));
+
+        Assert.Equal(expected, item.NoiseStatusText);
+    }
+
+    [Fact]
+    public async Task ASlowSwitch_SaysItIsApplying_AndGetsTheTimeTheEarbudsNeed()
+    {
+        var (item, noise, _) = Make(Selector);
+        noise!.CommandTimeout = TimeSpan.FromMinutes(1);
+        noise.Slow = new TaskCompletionSource();
+
+        var change = item.NoiseModes.First(m => m.Label == "Transparency").SelectCommand.ExecuteAsync(null);
+        Assert.Equal("Applying…", item.NoiseStatusText);
+        noise.Slow.SetResult();
+        await change;
+
+        Assert.Equal("Transparency is on", item.NoiseStatusText);
+        Assert.Null(item.ErrorText);
+    }
+
+    [Fact]
+    public async Task EarbudsThatNeverSwitch_AreGivenUpOn_AfterTheTimeTheyAskFor()
+    {
+        var (item, noise, _) = Make(Selector);
+        noise!.CommandTimeout = TimeSpan.FromMilliseconds(20);
+        noise.Slow = new TaskCompletionSource();
+
+        await item.NoiseModes.First(m => m.Label == "Transparency").SelectCommand.ExecuteAsync(null);
+
+        Assert.NotNull(item.ErrorText);
+        Assert.Equal("Noise control is off", item.NoiseStatusText);
+    }
+
     [Fact]
     public async Task ASlider_SendsItsValue_AndAFailureShowsTheError()
     {
@@ -289,7 +332,12 @@ public sealed class NoiseGatingTests
 
         public CapabilitySource Source => CapabilitySource.Simulator;
 
-        public Verification Verification => Verification.Verified;
+        public Verification Verification { get; set; } = Verification.Verified;
+
+        public TimeSpan CommandTimeout { get; set; } = CommandRunner.DefaultTimeout;
+
+        /// <summary>When set, a mode change waits for it, as earbuds that take seconds to switch do.</summary>
+        public TaskCompletionSource? Slow { get; set; }
 
         public NoiseControlState Current => _current;
 
@@ -313,7 +361,15 @@ public sealed class NoiseGatingTests
             return Task.FromResult(Result);
         }
 
-        public Task<CommandResult> SetModeAsync(NoiseMode mode, CancellationToken cancellationToken = default) => Done(s => s with { Mode = mode });
+        public async Task<CommandResult> SetModeAsync(NoiseMode mode, CancellationToken cancellationToken = default)
+        {
+            if (Slow is not null)
+            {
+                await Slow.Task.WaitAsync(cancellationToken);
+            }
+
+            return await Done(s => s with { Mode = mode });
+        }
 
         public Task<CommandResult> SetAncLevelAsync(int level, CancellationToken cancellationToken = default)
         {

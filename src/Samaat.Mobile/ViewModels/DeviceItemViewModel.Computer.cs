@@ -32,7 +32,13 @@ public sealed partial class DeviceItemViewModel
     public partial bool IsComputerOnline { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ComputerRow), nameof(NoiseRow))]
     public partial bool ShowPairComputer { get; set; }
+
+    /// <summary>Above noise control when they can be moved, below it while it only offers to pair.</summary>
+    public int ComputerRow => ShowPairComputer ? 1 : 0;
+
+    public int NoiseRow => 1 - ComputerRow;
 
     [ObservableProperty]
     public partial bool CanSendToComputer { get; set; }

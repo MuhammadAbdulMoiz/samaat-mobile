@@ -23,6 +23,7 @@ public partial class MainView : UserControl
     public MainView()
     {
         InitializeComponent();
+        DeviceStage.Anchor = DevicePage.StandsHere;
         DataContextChanged += (_, _) => Attach();
     }
 
@@ -111,6 +112,7 @@ public partial class MainView : UserControl
     internal void ApplySafeArea(Thickness safe)
     {
         Root.Margin = new Thickness(safe.Left, safe.Top, safe.Right, 0);
+        DeviceStage.Margin = new Thickness(-safe.Left, -safe.Top, -safe.Right, 0); // the light runs under the status bar
         NavBar.Padding = new Thickness(NavBarPadding.Left, NavBarPadding.Top, NavBarPadding.Right, NavBarPadding.Bottom + safe.Bottom);
     }
 

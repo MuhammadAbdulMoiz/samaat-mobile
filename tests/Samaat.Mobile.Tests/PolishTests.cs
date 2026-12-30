@@ -30,24 +30,24 @@ public sealed class PolishTests
     }
 
     [AvaloniaFact]
-    public void SelectedOption_IsANeutralStep_WithAnAccentEdge()
+    public void SelectedOption_IsANeutralStep_WithALightEdge()
     {
         var (window, presenter) = Show(new Button { Classes = { "option", "selected" }, Content = new TextBlock { Text = "Transparency" } });
 
         Assert.Equal(Token("Samaat.Surface2"), ((ISolidColorBrush)presenter.Background!).Color);
-        Assert.Equal(Token("Samaat.Accent"), ((ISolidColorBrush)presenter.BorderBrush!).Color);
+        Assert.Equal(Token("Samaat.Choice"), ((ISolidColorBrush)presenter.BorderBrush!).Color);
         window.Close();
     }
 
     [AvaloniaFact]
-    public void SelectedNavKey_IsNeutral_AndOnlyItsGlyphIsLit()
+    public void SelectedNavKey_IsNeutral()
     {
         var icon = new PathIcon();
         var label = new TextBlock { Text = "Earbuds" };
         var (window, presenter) = Show(new Button { Classes = { "nav", "selected" }, Content = new StackPanel { Children = { icon, label } } });
 
         Assert.Equal(Token("Samaat.Surface2"), ((ISolidColorBrush)presenter.Background!).Color);
-        Assert.Equal(Token("Samaat.Accent"), ((ISolidColorBrush)icon.Foreground!).Color);
+        Assert.Equal(Token("Samaat.Text"), ((ISolidColorBrush)icon.Foreground!).Color);
         Assert.Equal(Token("Samaat.Text"), ((ISolidColorBrush)label.Foreground!).Color);
         window.Close();
     }

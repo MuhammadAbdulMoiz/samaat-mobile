@@ -47,7 +47,14 @@ public sealed partial class DeviceItemViewModel
     public partial bool AlertIsCritical { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasBatteryGap))]
     public partial string BatteryReasonText { get; set; } = "";
+
+    /// <summary>Something about the levels is worth a word on the stage; that they're all there is not.</summary>
+    public bool HasBatteryGap => BatteryReasonText != BatterySummary.Complete && (HasBuds || !HasSummary || !IsConnected); // one level is all a headset has to say
+
+    /// <summary>The pieces' levels under a picture of the whole device; a headset's one level is already the big number.</summary>
+    public IEnumerable<BatteryCellViewModel> PieceLevels => Battery.Where(c => c.Component != BatteryComponent.Combined);
 
     /// <summary>"Lowest bud" when the summary comes from the buds' own levels, otherwise "Battery".</summary>
     [ObservableProperty]
@@ -110,5 +117,6 @@ public sealed partial class DeviceItemViewModel
         AlertText = summary.AlertText;
         BatteryReasonText = summary.Caption;
         OnPropertyChanged(nameof(HasBattery));
+        OnPropertyChanged(nameof(PieceLevels));
     }
 }

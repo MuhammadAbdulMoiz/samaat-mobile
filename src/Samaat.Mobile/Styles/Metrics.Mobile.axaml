@@ -14,11 +14,13 @@
   <!-- The bottom navigation: icon above label, the thumb's main target -->
   <x:Double x:Key="Samaat.Mobile.Size.Nav">56</x:Double>
 
-  <!-- Radii grow with the controls: 44 px buttons at 10 (the desktop's 32 px at 6), toasts and nav keys at 12,
-       panels and device rows at 14. Tiles (8) and hairlines (2) use the shared tokens. -->
-  <CornerRadius x:Key="Samaat.Mobile.Radius.Control">10</CornerRadius>
-  <CornerRadius x:Key="Samaat.Mobile.Radius.Overlay">12</CornerRadius>
-  <CornerRadius x:Key="Samaat.Mobile.Radius.Panel">14</CornerRadius>
+  <!-- Radii grow with the controls: 44 px buttons at 12 (the desktop's 32 px at 10), a well of keys at 16, toasts and nav
+       keys at 15, panels and device cards at 20, the sheet over the stage at 24. Tiles (12) and hairlines (2) are shared. -->
+  <CornerRadius x:Key="Samaat.Mobile.Radius.Control">12</CornerRadius>
+  <CornerRadius x:Key="Samaat.Mobile.Radius.Well">16</CornerRadius>
+  <CornerRadius x:Key="Samaat.Mobile.Radius.Overlay">15</CornerRadius>
+  <CornerRadius x:Key="Samaat.Mobile.Radius.Panel">20</CornerRadius>
+  <CornerRadius x:Key="Samaat.Mobile.Radius.Sheet">24,24,0,0</CornerRadius>
 
   <!-- The switch track, 28 px tall: the desktop's 20 is a small target for the eye at arm's length -->
   <CornerRadius x:Key="Samaat.Mobile.Radius.Switch">14</CornerRadius>
@@ -33,5 +35,7 @@
   <x:Double x:Key="Samaat.Mobile.FontSize.Body">15</x:Double>
   <x:Double x:Key="Samaat.Mobile.FontSize.PanelTitle">16</x:Double>
   <x:Double x:Key="Samaat.Mobile.FontSize.Figure">26</x:Double>
+  <x:Double x:Key="Samaat.Mobile.FontSize.FigureRow">36</x:Double>
+  <x:Double x:Key="Samaat.Mobile.FontSize.FigureStage">84</x:Double>
   <x:Double x:Key="Samaat.Mobile.FontSize.Code">40</x:Double>
 </ResourceDictionary>

@@ -10,12 +10,13 @@
         <ResourceInclude Source="avares://Samaat.UI/Styles/Metrics.axaml" />
         <ResourceInclude Source="avares://Samaat.Mobile/Styles/Metrics.Mobile.axaml" />
       </ResourceDictionary.MergedDictionaries>
-      <FontFamily x:Key="DisplayFont">avares://Samaat.UI/Assets/Fonts#Space Grotesk</FontFamily>
+      <FontFamily x:Key="DisplayFont">avares://Samaat.UI/Assets/Fonts#Archivo Samaat</FontFamily>
     </ResourceDictionary>
   </Application.Resources>
   <Application.Styles>
     <FluentTheme />
     <StyleInclude Source="avares://Samaat.UI/Styles/Artwork.axaml" />
+    <StyleInclude Source="avares://Samaat.UI/Styles/Menus.axaml" />
     <StyleInclude Source="avares://Samaat.UI/Styles/Motion.axaml" />
     <StyleInclude Source="avares://Samaat.Mobile/Styles/Mobile.axaml" />
     <StyleInclude Source="avares://Samaat.Mobile/Styles/Hero.axaml" />

@@ -33,31 +33,6 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: 1
 
 jobs:
-  simulator:
-    runs-on: macos-26
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: true
-      - name: Choose Xcode and .NET, and install the iPhone workload
-        run: |
-          sudo xcode-select -s "$XCODE"
-          # This job's copy only: global.json otherwise takes the newest SDK on the machine, which wants another Xcode.
-          printf '{ "sdk": { "version": "%s", "rollForward": "disable" } }' "$SDK" > global.json
-          dotnet workload install ios --version "$WORKLOADS"
-
-      - name: Build for the simulator
-        # Release, and with unused .NET code removed as in the app people install, so what that breaks shows up here.
-        run: dotnet build src/Samaat.iOS/Samaat.iOS.csproj -c Release -r iossimulator-arm64 -p:SamaatSelfCheck=true -p:MtouchLink=SdkOnly
-      - name: Run it on a simulated iPhone, check it and photograph its pages
-        run: bash .github/iphone-simulator.sh src/Samaat.iOS/bin/Release/net10.0-ios/iossimulator-arm64/Samaat.iOS.app artifacts/screenshots
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: iphone-screenshots
-          path: artifacts/screenshots
-
   file:
     runs-on: macos-26
     timeout-minutes: 60
@@ -92,6 +67,34 @@ jobs:
           path: artifacts/ipa/samaat-iphone-unsigned.ipa
           if-no-files-found: error
 
+  simulator:
+    # After the file, not beside it: GitHub often has only one Mac free, and the file is what people wait for.
+    needs: file
+    if: ${{ !cancelled() }}
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: Choose Xcode and .NET, and install the iPhone workload
+        run: |
+          sudo xcode-select -s "$XCODE"
+          # This job's copy only: global.json otherwise takes the newest SDK on the machine, which wants another Xcode.
+          printf '{ "sdk": { "version": "%s", "rollForward": "disable" } }' "$SDK" > global.json
+          dotnet workload install ios --version "$WORKLOADS"
+
+      - name: Build for the simulator
+        # Release, and with unused .NET code removed as in the app people install, so what that breaks shows up here.
+        run: dotnet build src/Samaat.iOS/Samaat.iOS.csproj -c Release -r iossimulator-arm64 -p:SamaatSelfCheck=true -p:MtouchLink=SdkOnly
+      - name: Run it on a simulated iPhone, check it and photograph its pages
+        run: bash .github/iphone-simulator.sh src/Samaat.iOS/bin/Release/net10.0-ios/iossimulator-arm64/Samaat.iOS.app artifacts/screenshots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone-screenshots
+          path: artifacts/screenshots
+
   # TEMPORARY, removed before the pull request: puts the pictures where the author of this branch can look at them.
   pictures:
     if: ${{ !cancelled() && github.ref == 'refs/heads/claude/iphone' }}
@@ -105,10 +108,37 @@ jobs:
         with:
           name: iphone-screenshots
           path: /tmp/pictures
+      - uses: actions/download-artifact@v4
+        with:
+          name: samaat-iphone
+          path: /tmp/file
       - run: |
           git checkout -q --orphan iphone-pictures
           git rm -rfq . 
           cp /tmp/pictures/* .
+          find /tmp/file -name '*.ipa' -size -95M -exec cp {} . ';'
           git add -A
           git -c user.name=Claude -c user.email=noreply@anthropic.com commit -qm "Pictures of the simulated iPhone [skip ci]"
+          git push -qf origin iphone-pictures
+
+  # TEMPORARY too: the file alone, before the pictures are taken.
+  early:
+    if: ${{ github.ref == 'refs/heads/claude/iphone' }}
+    needs: file
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: samaat-iphone
+          path: /tmp/file
+      - run: |
+          ls -l /tmp/file
+          git checkout -q --orphan iphone-pictures
+          git rm -rfq .
+          find /tmp/file -name '*.ipa' -size -95M -exec cp {} . ';'
+          git add -A
+          git -c user.name=Claude -c user.email=noreply@anthropic.com commit -qm "The iPhone file [skip ci]"
           git push -qf origin iphone-pictures

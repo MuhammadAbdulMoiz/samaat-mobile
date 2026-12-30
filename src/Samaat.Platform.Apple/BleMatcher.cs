@@ -10,6 +10,9 @@ public static class BleMatcher
     /// <summary>How much nearer (in dB) one same-named device has to be before it counts as the pair being worn.</summary>
     internal const int ClearlyNearer = 10;
 
+    /// <summary>Weaker than this (in dBm) is more likely across the room than in someone's ears.</summary>
+    internal const int CloseBy = -75;
+
     private static readonly string[] Suffixes = ["(ble)", "(le)", "-ble", "_ble", " ble", "-le", "_le", " le"];
     private static readonly string[] Prefixes = ["ble-", "ble_", "le-", "le_"];
 
@@ -32,7 +35,8 @@ public static class BleMatcher
             return sure;
         }
 
-        var nearest = named.OrderByDescending(s => s.Rssi).ToList();
+        // Only a name to go by: a neighbour's pair must not be read or changed, so it has to be close and clearly the nearest.
+        var nearest = named.Where(s => s.Rssi >= CloseBy).OrderByDescending(s => s.Rssi).ToList();
         return nearest.Count == 1 || (nearest.Count > 1 && nearest[0].Rssi - nearest[1].Rssi >= ClearlyNearer) ? [nearest[0]] : [];
     }
 

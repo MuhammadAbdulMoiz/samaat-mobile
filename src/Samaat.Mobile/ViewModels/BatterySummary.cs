@@ -19,6 +19,9 @@ public sealed record BatterySummary(
     string? AlertText,
     string Caption)
 {
+    /// <summary>The caption when nothing is missing.</summary>
+    public const string Complete = "Each level is reported by the earbuds";
+
     private static readonly BatteryComponent[] Order = [BatteryComponent.Left, BatteryComponent.Right, BatteryComponent.Case, BatteryComponent.Combined];
 
     /// <param name="state">The device's battery state, or null when it has no battery feature at all.</param>
@@ -90,7 +93,7 @@ public sealed record BatterySummary(
             ({ } w, { } n) => $"{w}, and {n}",
             ({ } w, null) => w,
             (null, { } n) => char.ToUpperInvariant(n[0]) + n[1..],
-            _ => "Each level is reported by the earbuds",
+            _ => Complete,
         };
     }
 }

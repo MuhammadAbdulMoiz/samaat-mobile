@@ -148,6 +148,36 @@ public sealed class SerialOverBleTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task JblEarbuds_AreFoundByTheirOtherName_AndTheirNoiseModeChanges()
+    {
+        // The levels are jbl-on-mac's recording of Tune Buds; the noise frames are the driver's own.
+        byte on = 0;
+        _radio.Add(new BleSighting("jbl", "JBL TUNE BUDS-LE", null, -50, IsConnected: false), () => Answering(Guid.Parse("65786365-6c70-6f69-6e74-2e636f6d0000"),
+            "65786365-6c70-6f69-6e74-2e636f6d0002", "65786365-6c70-6f69-6e74-2e636f6d0001", asked =>
+            {
+                if (asked is [0xAA, 0x91, 0x07, ..])
+                {
+                    on = asked[5];
+                }
+
+                return asked switch
+                {
+                    [0xAA, 0x25, ..] => [Hex("AA 25 0D 01 FF 00 FF 50 00 46 FF FF 27 10 86 01")],
+                    [0xAA, 0x91, ..] => [[0xAA, 0x91, 0x07, 0x12, 0x01, on, 0x02, 0x00, 0x03, 0x00]],
+                    _ => [],
+                };
+            }));
+
+        var device = await OpenedAsync("JBL TUNE BUDS");
+
+        Assert.Equal([null, 80, 70], Levels(device));
+        var noise = device.GetFeature<INoiseControlFeature>()!;
+        Assert.Equal(NoiseMode.Off, noise.Current.Mode);
+        Assert.True((await noise.SetModeAsync(NoiseMode.NoiseCancelling)).Succeeded);
+        Assert.Equal(NoiseMode.NoiseCancelling, noise.Current.Mode);
+    }
+
+    [Fact]
     public void BoseParts_JoinBackIntoTheMessage_AndALostPartDropsItAlone()
     {
         byte[] message = [.. Enumerable.Range(0, 50).Select(i => (byte)i)];
