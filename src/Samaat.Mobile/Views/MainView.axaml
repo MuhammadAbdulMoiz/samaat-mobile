@@ -6,6 +6,7 @@
              xmlns:uilogo="using:Samaat.UI"
              xmlns:ui="using:Samaat.UI.Controls"
              x:Class="Samaat.Mobile.Views.MainView"
+             TopLevel.AutoSafeAreaPadding="False"
              x:DataType="vm:MainViewModel"
              Classes="shell"
              Classes.reduce-motion="{Binding ReduceMotion}"

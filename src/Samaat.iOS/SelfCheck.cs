@@ -81,6 +81,7 @@ internal static class SelfCheck
                     shell.ShowSettingsCommand.Execute(null);
                     break;
                 case "device":
+                    await UntilAsync(() => shell.HasDevices);
                     shell.OpenCommand.Execute(shell.Devices[0]);
                     break;
                 case "light":

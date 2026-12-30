@@ -69,6 +69,10 @@ internal static class IosHost
         _runtime?.Computer.Wake();
         MobileApp.Shell?.RefreshMotion();
         MobileApp.Shell?.RefreshFontScale();
-        MobileApp.Shell?.CheckNotificationPermission();
+        // Alerts are about earbuds, so iOS's question waits until there are some; two questions at the first start help nobody.
+        if (_audio is { Blocker: null, Earbuds.Count: > 0 })
+        {
+            MobileApp.Shell?.CheckNotificationPermission();
+        }
     }
 }

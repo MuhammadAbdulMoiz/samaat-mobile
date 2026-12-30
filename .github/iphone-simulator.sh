@@ -41,19 +41,21 @@ open_page 11-settings-light settings-light
 open_page 12-settings-down settings-down
 open_page 13-empty empty
 open_page 14-worst worst
-# The app as an iPhone runs it: Apple's Bluetooth and audio instead of the simulated earbuds. It asks for Bluetooth first.
-open_page 15-real-start earbuds SAMAAT_REAL=1
-
 data=$(xcrun simctl get_app_container "$phone" "$id" data)
 cp "$data/Documents/self-check.txt" "$out/"
 cat "$out/self-check.txt"
 test "$(grep -c '^PASS ' "$out/self-check.txt")" -eq 3
 ! grep '^FAIL ' "$out/self-check.txt"
 
-# The largest ordinary text size, then the smallest screen, which has a home button and no notch.
+# A larger text size.
 xcrun simctl ui "$phone" content_size accessibility-large
-open_page 16-large-text-earbuds earbuds
-open_page 17-large-text-device device
+open_page 15-large-text-earbuds earbuds
+open_page 16-large-text-device device
+xcrun simctl ui "$phone" content_size large
+# The app as an iPhone runs it: Apple's Bluetooth and audio instead of the simulated earbuds. It asks for Bluetooth first.
+open_page 17-real-start earbuds SAMAAT_REAL=1
+
+# The smallest screen, which has a home button and no notch.
 xcrun simctl shutdown "$phone"
 phone=$(xcrun simctl create small com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation)
 xcrun simctl bootstatus "$phone" -b
