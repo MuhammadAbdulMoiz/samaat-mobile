@@ -146,11 +146,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     public async Task StartAsync()
     {
-        if (_runtime.Audio.Blocker is not null)
-        {
-            await _runtime.Platform.RequestPermissionsAsync();
-        }
-
+        // Asks only for what is missing. After an update that can be a permission Android grants without a question.
+        await _runtime.Platform.RequestPermissionsAsync();
         _runtime.Platform.KeepLinkAlive(true);
         await _runtime.StartAsync();
         RefreshBanner();

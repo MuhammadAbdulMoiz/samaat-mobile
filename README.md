@@ -25,7 +25,7 @@
 
 - **Move your earbuds between the phone and your computer**, from either one, even earbuds that connect to one device at a time. The computer checks the phone, disconnects them there, and the phone connects them. If that doesn't happen, they go back where they were.
 - **Pair once by comparing a code.** The two apps talk over your Wi-Fi with an encrypted link: no account, no server.
-- **Battery, noise control and EQ**, with the desktop's drivers (Jieli RCSP, Google Fast Pair, Bose BMAP, Samsung Galaxy Buds, Soundcore, Sony, the BLE Battery Service) from the same driver list (`Samaat.Drivers.BuiltInDrivers`), and the desktop's device photos.
+- **Battery, noise control and EQ**, with the desktop's drivers from the same list (`Samaat.Drivers.BuiltInDrivers`): [250 models from 28 brands](https://github.com/MuhammadAbdulMoiz/samaat.io#supported-earbuds), nearly all of them not yet tried on real earbuds with Samaat. It also has the desktop's device photos.
 - **Looks like the desktop app**: same design tokens, same logo, same artwork, with larger touch targets and type for a phone.
 - **Movement that explains**: pages open from the side they lie on, the earbuds travel between the computer and the phone during a move, and the rings around them follow the noise mode. **Reduce motion** in Settings turns it off; until you choose, Samaat follows the phone's "Remove animations".
 

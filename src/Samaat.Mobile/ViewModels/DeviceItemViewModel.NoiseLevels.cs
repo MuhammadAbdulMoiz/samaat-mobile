@@ -56,7 +56,7 @@ public sealed partial class DeviceItemViewModel
     {
         if (!_applying && _noise is { } noise)
         {
-            SetAsync(ct => noise.SetModeAsync(value ? NoiseMode.NoiseCancelling : NoiseMode.Off, ct)).Observe("switching noise cancelling");
+            SetNoiseAsync(ct => noise.SetModeAsync(value ? NoiseMode.NoiseCancelling : NoiseMode.Off, ct)).Observe("switching noise cancelling");
         }
     }
 
@@ -64,7 +64,7 @@ public sealed partial class DeviceItemViewModel
     {
         if (!_applying && _noise is { } noise)
         {
-            SetAsync(ct => noise.SetWindReductionAsync(value, ct)).Observe("switching wind noise reduction");
+            SetNoiseAsync(ct => noise.SetWindReductionAsync(value, ct)).Observe("switching wind noise reduction");
         }
     }
 
@@ -72,7 +72,7 @@ public sealed partial class DeviceItemViewModel
     {
         if (!_applying && _noise is { } noise)
         {
-            SetAsync(ct => noise.SetConversationAwarenessAsync(value, ct)).Observe("switching conversation awareness");
+            SetNoiseAsync(ct => noise.SetConversationAwarenessAsync(value, ct)).Observe("switching conversation awareness");
         }
     }
 

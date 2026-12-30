@@ -9,12 +9,16 @@ namespace Samaat.Platform.Android;
 /// <see cref="IGattClient"/> over Android's <see cref="BluetoothGatt"/>. Android allows one GATT operation at a time, so
 /// every read and write goes through one queue and waits for its callback. Connects lazily on first use. Unverified on hardware.
 /// </summary>
-internal sealed class AndroidGattClient : BluetoothGattCallback, IGattClient
+internal sealed class AndroidGattClient : BluetoothGattCallback, ILowEnergyLink
 {
     private static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(5);
 
     /// <summary>BluetoothStatusCodes.SUCCESS, returned by the Android 13+ write calls.</summary>
     private const int BluetoothStatusSuccess = 0;
+
+    /// <summary>The largest an LE packet can be; the two sides settle on what both can do.</summary>
+    private const int LargestPacket = 517;
+
     private static readonly Java.Util.UUID ClientConfig = Java.Util.UUID.FromString("00002902-0000-1000-8000-00805f9b34fb")!;
 
     private readonly Context _context;
@@ -48,10 +52,12 @@ internal sealed class AndroidGattClient : BluetoothGattCallback, IGattClient
     private async Task<BluetoothGatt?> EnsureReadyAsync(CancellationToken ct)
     {
         await _connectLock.WaitAsync(ct);
+        var connected = false;
         try
         {
             if (_gatt is not null && _ready is { Task.IsCompletedSuccessfully: true } && _ready.Task.Result)
             {
+                connected = true;
                 return _gatt;
             }
 
@@ -65,7 +71,8 @@ internal sealed class AndroidGattClient : BluetoothGattCallback, IGattClient
 
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
             timeout.CancelAfter(TimeSpan.FromSeconds(10));
-            return await _ready.Task.WaitAsync(timeout.Token) ? _gatt : null;
+            connected = await _ready.Task.WaitAsync(timeout.Token);
+            return connected ? _gatt : null;
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
@@ -73,6 +80,12 @@ internal sealed class AndroidGattClient : BluetoothGattCallback, IGattClient
         }
         finally
         {
+            if (!connected)
+            {
+                // Android tries one address at a time: an attempt nobody waits for would hold up the next one.
+                Close();
+            }
+
             _connectLock.Release();
         }
     }
@@ -117,12 +130,26 @@ internal sealed class AndroidGattClient : BluetoothGattCallback, IGattClient
     {
         if (newState == ProfileState.Connected && status == GattStatus.Success)
         {
-            gatt?.DiscoverServices();
+            // Windows and iOS agree on a packet size by themselves. Android stays at 20 bytes until it is asked, and cuts
+            // longer answers off there.
+            if (gatt?.RequestMtu(LargestPacket) != true)
+            {
+                gatt?.DiscoverServices();
+            }
         }
         else if (newState == ProfileState.Disconnected)
         {
             _ready?.TrySetResult(false);
             _pending?.TrySetResult((GattStatus.Failure, null));
+        }
+    }
+
+    // Whatever came of it: earbuds that keep to small packets still have services.
+    public override void OnMtuChanged(BluetoothGatt? gatt, int mtu, GattStatus status)
+    {
+        if (_ready is { Task.IsCompleted: false })
+        {
+            gatt?.DiscoverServices();
         }
     }
 
@@ -171,20 +198,31 @@ internal sealed class AndroidGattClient : BluetoothGattCallback, IGattClient
         if (disposing)
         {
             _subscribers.Clear();
-            try
-            {
-                _gatt?.Disconnect();
-                _gatt?.Close();
-            }
-            catch (Java.Lang.Exception)
-            {
-                // Already gone.
-            }
-
-            _gatt = null;
+            Close();
         }
 
         base.Dispose(disposing);
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        Dispose();
+        return ValueTask.CompletedTask;
+    }
+
+    private void Close()
+    {
+        try
+        {
+            _gatt?.Disconnect();
+            _gatt?.Close();
+        }
+        catch (Java.Lang.Exception)
+        {
+            // Already gone.
+        }
+
+        _gatt = null;
     }
 
     private sealed class Service(AndroidGattClient client, BluetoothGattService service) : IGattService
