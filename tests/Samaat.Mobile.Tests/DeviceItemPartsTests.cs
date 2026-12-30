@@ -122,6 +122,31 @@ public sealed class DeviceItemPartsTests
     }
 
     [Fact]
+    public void Computer_NoSharedWiFi_ButBluetoothReady_CanMoveEitherWay()
+    {
+        var here = ComputerMoveState.From("Desk PC", online: false, [], Address, isConnectedHere: true, isMoving: false, bluetoothReady: true);
+        var elsewhere = ComputerMoveState.From("Desk PC", online: false, [], Address, isConnectedHere: false, isMoving: false, bluetoothReady: true);
+        var moving = ComputerMoveState.From("Desk PC", online: false, [], Address, isConnectedHere: true, isMoving: true, bluetoothReady: true);
+        var unknown = ComputerMoveState.From("Desk PC", online: false, [], null, isConnectedHere: true, isMoving: false, bluetoothReady: true);
+
+        Assert.Equal("Ready over Bluetooth. Keep this phone near Desk PC.", here.StateText);
+        Assert.True(here.CanSend);
+        Assert.False(here.CanBringHere || here.IsOnline || here.ComputerHasThem);
+        Assert.True(elsewhere.CanBringHere);
+        Assert.False(moving.CanSend || moving.CanBringHere);
+        Assert.False(unknown.CanSend || unknown.CanBringHere);
+    }
+
+    [Fact]
+    public void Computer_NoSharedWiFi_AndBluetoothOff_SaysBoth()
+    {
+        var state = ComputerMoveState.From("Desk PC", online: false, [], Address, true, false, bluetoothBlocker: "Bluetooth is off on the phone.");
+
+        Assert.Equal("Can't reach Desk PC on this Wi-Fi. Bluetooth is off on the phone.", state.StateText);
+        Assert.False(state.CanSend || state.CanBringHere);
+    }
+
+    [Fact]
     public void Computer_Offline_SaysWhy()
     {
         var state = ComputerMoveState.From("Desk PC", online: false, [], Address, false, false);

@@ -114,7 +114,7 @@
       </StackPanel>
     </Border>
 
-    <!-- Not paired: what this does, how to start, and the computers announcing pairing on this Wi-Fi -->
+    <!-- Not paired: what this does, how to start, and the computers announcing pairing on this Wi-Fi or in the phone's Bluetooth list -->
     <Border Classes="hero" IsVisible="{Binding ShowNearby}">
       <StackPanel>
         <Panel Height="148" ClipToBounds="True">
@@ -140,7 +140,7 @@
                   <Border Classes="stepNumber"><TextBlock Text="1" /></Border>
                   <StackPanel Grid.Column="1" VerticalAlignment="Center">
                     <TextBlock Text="Open Samaat on the computer" FontWeight="SemiBold" TextWrapping="Wrap" />
-                    <TextBlock Text="Both have to be on the same Wi-Fi" Classes="meta" TextWrapping="Wrap" />
+                    <TextBlock Text="Both on the same Wi-Fi, or paired in Bluetooth settings" Classes="meta" TextWrapping="Wrap" />
                   </StackPanel>
                 </Grid>
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">

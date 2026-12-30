@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Samaat.Handoff;
+using Samaat.Handoff.Bluetooth;
 using Samaat.Handoff.Moving;
 using Samaat.Handoff.Protocol;
 
@@ -27,6 +28,10 @@ public sealed partial class DeviceItemViewModel
 
     [ObservableProperty]
     public partial string ComputerStateText { get; set; } = "";
+
+    /// <summary>What the open link to the computer runs over; shown while there is one.</summary>
+    [ObservableProperty]
+    public partial string? ComputerLinkText { get; set; }
 
     [ObservableProperty]
     public partial bool IsComputerOnline { get; set; }
@@ -89,7 +94,13 @@ public sealed partial class DeviceItemViewModel
     {
         var link = _runtime.Computer;
         var state = ComputerMoveState.From(link.Computer?.Name, link.State == ComputerLinkState.Online, link.ComputerDevices, Address,
-            IsConnected, IsMoving);
+            IsConnected, IsMoving, link.IsBluetoothReady, link.BluetoothBlocker);
+        ComputerLinkText = link.Link switch
+        {
+            LinkKind.WiFi => "Linked over Wi-Fi",
+            LinkKind.Bluetooth => "Linked over Bluetooth",
+            _ => null,
+        };
         ComputerTitle = state.Title;
         SendText = state.SendText;
         IsComputerOnline = state.IsOnline;
@@ -126,6 +137,11 @@ public sealed partial class DeviceItemViewModel
 
         IsMoving = true;
         ResultText = null;
+        if (_runtime.Computer.IsBluetoothReady)
+        {
+            ProgressText = $"Connecting to {ComputerTitle} over Bluetooth…";
+        }
+
         Refresh();
         var result = await _runtime.Computer.RequestMoveAsync(Address, direction);
         IsMoving = false;
