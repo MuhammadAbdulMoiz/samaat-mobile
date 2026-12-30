@@ -1,4 +1,6 @@
+using Avalonia.Media.Imaging;
 using Samaat.Core.Battery;
+using Samaat.UI.Controls;
 
 namespace Samaat.Mobile.ViewModels;
 
@@ -8,7 +10,8 @@ namespace Samaat.Mobile.ViewModels;
 /// </summary>
 public sealed class BatteryCellViewModel
 {
-    public BatteryCellViewModel(BatteryReading reading, BatteryAlertPolicy policy)
+    /// <param name="isLive">Whether the device is connected here now; an old reading can't say a bud is in use.</param>
+    public BatteryCellViewModel(BatteryReading reading, BatteryAlertPolicy policy, bool isLive)
     {
         Component = reading.Component;
         Label = reading.Component switch
@@ -29,7 +32,7 @@ public sealed class BatteryCellViewModel
         var where = reading.Status switch
         {
             BudStatus.InCase => "In case",
-            BudStatus.Connected => "In use",
+            BudStatus.Connected when isLive => "In use",
             BudStatus.Disconnected => "Not connected",
             _ => "",
         };
@@ -62,23 +65,46 @@ public sealed class BatteryCellViewModel
     public string AccessibleText { get; }
 }
 
-/// <summary>One piece of the device in the artwork (left bud, right bud, case) with its level, as on the desktop rail.</summary>
+/// <summary>One piece of the device in the hero (left bud, right bud, case) with its level, inside its own battery ring.</summary>
 public sealed class PieceFigureViewModel
 {
-    public PieceFigureViewModel(BatteryComponent component, BatteryReading? reading)
+    /// <param name="cell">The battery figure for this piece, or null when the device doesn't report it.</param>
+    /// <param name="photo">The model's own photo of the piece; without one Samaat draws it.</param>
+    public PieceFigureViewModel(BatteryComponent component, BatteryCellViewModel? cell, Bitmap? photo = null)
     {
-        var label = component switch
+        Piece = component switch
+        {
+            BatteryComponent.Left => BudPiece.LeftBud,
+            BatteryComponent.Right => BudPiece.RightBud,
+            _ => BudPiece.Case,
+        };
+        Label = component switch
         {
             BatteryComponent.Left => "Left bud",
             BatteryComponent.Right => "Right bud",
             _ => "Case",
         };
-        HasLevel = reading?.Percent is not null;
-        Value = reading?.Percent?.ToString() ?? "–";
-        Unit = HasLevel ? "%" : "";
-        IsCharging = reading?.IsCharging == true;
-        AccessibleText = HasLevel ? $"{label}, {Value} percent{(IsCharging ? ", charging" : "")}" : $"{label}, not reported";
+        Photo = photo;
+        HasLevel = cell?.HasLevel == true;
+        Percent = cell?.Percent ?? 0;
+        Value = cell?.Value ?? "–";
+        Unit = cell?.Unit ?? "";
+        IsCharging = cell?.IsCharging == true;
+        IsLow = cell?.IsLow == true;
+        IsCritical = cell?.IsCritical == true;
+        Meta = cell is null ? "Not reported" : cell.Meta;
+        AccessibleText = cell is null ? $"{Label}, not reported" : cell.AccessibleText;
     }
+
+    public BudPiece Piece { get; }
+
+    public Bitmap? Photo { get; }
+
+    public bool IsDrawn => Photo is null;
+
+    public string Label { get; }
+
+    public double Percent { get; }
 
     public string Value { get; }
 
@@ -87,6 +113,13 @@ public sealed class PieceFigureViewModel
     public bool HasLevel { get; }
 
     public bool IsCharging { get; }
+
+    public bool IsLow { get; }
+
+    public bool IsCritical { get; }
+
+    /// <summary>"Low · In use", "Charging · In case", "Not reported".</summary>
+    public string Meta { get; }
 
     public string AccessibleText { get; }
 }

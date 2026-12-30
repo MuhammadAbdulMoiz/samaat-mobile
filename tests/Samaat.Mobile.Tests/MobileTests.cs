@@ -438,8 +438,8 @@ public sealed class MobileTests : IAsyncDisposable
         // A model with part photos: left bud, right bud and case, each with its own level.
         buds.LookOptions.Single(o => o.Label == "Audionic ParadoX-E").Select.Execute(null);
         Assert.True(buds.ShowArtworkParts);
-        Assert.Equal(3, buds.ArtworkParts.Count);
-        Assert.All(buds.ArtworkParts, part => Assert.True(part.Image.Size.Width > 0));
+        Assert.Equal(3, buds.Pieces.Count);
+        Assert.All(buds.Pieces, piece => Assert.True(piece.Photo?.Size.Width > 0));
         Assert.Equal("audionic.paradox-e", _runtime.Looks.Get(buds.Device.Identity.Id));
         Assert.True(buds.LookOptions.Single(o => o.Label == "Audionic ParadoX-E").IsSelected);
 
@@ -483,7 +483,14 @@ public sealed class MobileTests : IAsyncDisposable
                     Dispatcher.UIThread.RunJobs();
                 }
 
+                // On a busy machine the first frame can still be on its way.
                 var frame = _window.CaptureRenderedFrame();
+                for (var i = 0; i < 100 && frame is null; i++)
+                {
+                    Thread.Sleep(10);
+                    frame = _window.CaptureRenderedFrame();
+                }
+
                 Assert.NotNull(frame);
                 if (directory is not null)
                 {

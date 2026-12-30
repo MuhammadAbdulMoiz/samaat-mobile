@@ -149,7 +149,13 @@ public sealed partial class DeviceItemViewModel : ObservableObject, IDisposable
 
     private void Refresh()
     {
+        var wasConnected = IsConnected;
         IsConnected = Device.Connection == ConnectionState.Connected;
+        if (IsConnected != wasConnected)
+        {
+            RefreshBattery(); // the same numbers read differently once they're only the last ones seen
+        }
+
         ConnectionText = Device.Connection switch
         {
             ConnectionState.Connected => "Connected to this phone",

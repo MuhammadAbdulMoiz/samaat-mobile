@@ -30,6 +30,9 @@ public sealed partial class DeviceItemViewModel
 
     public ObservableCollection<OptionViewModel> NoiseModes { get; } = [];
 
+    /// <summary>On the list, several devices have the same four keys: this says whose they are.</summary>
+    public string NoiseGroupName => $"Noise control for {Name}";
+
     // EQ
 
     public bool HasEq => _eq is not null && _eq.Presets.Count > 0;
@@ -57,11 +60,12 @@ public sealed partial class DeviceItemViewModel
                     NoiseMode.Adaptive => "Icon.Adaptive",
                     NoiseMode.Transparency => "Icon.Transparency",
                     _ => "Icon.CircleOff",
-                }))]);
+                }) { OutsideSound = NoiseControlPresentation.OutsideSound(mode), ShortLabel = NoiseControlPresentation.ShortLabel(mode) })]);
 
         NoiseStatusText = _noise.Current.Mode == NoiseMode.Off
             ? "Noise control is off"
             : $"{NoiseControlPresentation.Label(_noise.Current.Mode)} is on";
+        NoiseDescription = NoiseControlPresentation.Description(_noise.Current.Mode);
         OnPropertyChanged(nameof(OutsideSound));
         ApplyNoiseLevels(_noise);
     }
@@ -72,6 +76,15 @@ public sealed partial class DeviceItemViewModel
     [ObservableProperty]
     public partial string NoiseStatusText { get; set; } = "";
 
+    /// <summary>What the mode that's on does, in a line under the row of modes.</summary>
+    [ObservableProperty]
+    public partial string NoiseDescription { get; set; } = "";
+
+    /// <summary>What the curves are, when the earbuds reported any.</summary>
+    public string EqIntroText => EqPresets.Any(p => p.HasCurve)
+        ? "Presets stored on the earbuds. Low notes are on the left, high notes on the right."
+        : "Presets stored on the earbuds";
+
     private void RefreshEq()
     {
         if (_eq is null)
@@ -80,7 +93,7 @@ public sealed partial class DeviceItemViewModel
         }
 
         OptionViewModel.Update(EqPresets, [.. _eq.Presets.Select(preset =>
-            new OptionViewModel(preset.Name, null, _eq.CurrentPresetId == preset.Id, () => SetAsync(ct => _eq.SetPresetAsync(preset.Id, ct))))]);
+            new OptionViewModel(preset.Name, null, _eq.CurrentPresetId == preset.Id, () => SetAsync(ct => _eq.SetPresetAsync(preset.Id, ct))) { Gains = preset.Gains })]);
     }
 
     private async Task SetAsync(Func<CancellationToken, Task<CommandResult>> command)

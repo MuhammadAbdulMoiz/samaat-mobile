@@ -275,7 +275,7 @@ public sealed class MotionTests : IAsyncDisposable
         _viewModel.OpenCommand.Execute(buds);
         Pump();
         var rows = buds.NoiseModes.ToList();
-        var waves = _window.GetVisualDescendants().OfType<SoundWaves>().Single(w => w.IsEffectivelyVisible);
+        var waves = _window.GetVisualDescendants().OfType<SoundWaves>().Single(w => w.IsEffectivelyVisible && w.Classes.Contains("heroRings"));
 
         var other = rows.First(r => !r.IsSelected && r.Label == "Transparency");
         await other.SelectCommand.ExecuteAsync(null);
