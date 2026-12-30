@@ -2,7 +2,7 @@
 
 What the phone app has of the desktop app (`external/samaat.io/src/Samaat.App`), page by page. Checked on 2026-11-06, and again for the changes of 2026-12-30, against the desktop's integration branch (then `feature/ui-redesign`, now `dev`) at v1.1.0 (`4932ec7`).
 
-**Done**: on the phone, with the desktop's wording. **N/A**: doesn't apply to a phone, or Android doesn't allow it. Every desktop page that makes sense on a phone is there; one card is marked "Not yet". Ported desktop code (diagnostics, capability wording, multipoint, accent palette) names its source file in a header comment; moving it into shared code is a desktop follow-up.
+**Done**: on the phone, with the desktop's wording. **N/A**: doesn't apply to a phone, or Android doesn't allow it. The iPhone app has the same pages; what Apple blocks there is in [IPHONE.md](IPHONE.md). Every desktop page that makes sense on a phone is there; one card is marked "Not yet". Ported desktop code (diagnostics, capability wording, multipoint, accent palette) names its source file in a header comment; moving it into shared code is a desktop follow-up.
 
 ## Overview
 

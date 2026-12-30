@@ -17,6 +17,7 @@ namespace Samaat.Platform.Apple;
 public sealed class AppleDeviceSource : IDeviceSource
 {
     private const string Log = "iPhone earbuds";
+    private const int MostTries = 3;
 
     internal static readonly TimeSpan LookTime = TimeSpan.FromSeconds(6);
     private static readonly TimeSpan OpenBudget = TimeSpan.FromSeconds(10);
@@ -29,7 +30,6 @@ public sealed class AppleDeviceSource : IDeviceSource
     // which many don't publish over Bluetooth Low Energy.
     private static readonly Guid JieliService = BluetoothUuid.FromShort(0xAE00);
     private const ushort JieliVendor = 0x05D6;
-    private const ushort JieliProduct = 0x000A;
 
     private readonly AppleAudioLink _audio;
     private readonly IBleRadio _radio;
@@ -115,26 +115,17 @@ public sealed class AppleDeviceSource : IDeviceSource
     /// <summary>Finds and opens the earbuds' own side, then puts the finished device in the list.</summary>
     private async Task OpenAsync(AppleEarbud earbud, AppleEarbudDevice placeholder)
     {
-        IBleLink? link = null;
-        AppleEarbudDevice? opened = null;
+        AppleEarbudDevice opened;
         try
         {
-            var heard = await _radio.LookAsync(LookTime, s => BleMatcher.IsCertain(earbud.Name, earbud.Address, s), _disposed.Token);
-            var match = BleMatcher.Pick(earbud.Name, earbud.Address, heard);
-            SamaatLog.Info(Log, match is null
-                ? $"{earbud.Name}: no Bluetooth Low Energy side found among {heard.Count} devices"
-                : $"{earbud.Name}: found their Bluetooth Low Energy side");
-            link = match is null ? null : await _radio.ConnectAsync(match.Id, _disposed.Token);
-            opened = await BuildAsync(earbud, link, _disposed.Token);
+            opened = await FindAsync(earbud, _disposed.Token) ?? await BuildAsync(earbud, null, _disposed.Token);
+        }
+        catch (OperationCanceledException) when (_disposed.IsCancellationRequested)
+        {
+            return;
         }
         catch (Exception ex)
         {
-            link?.Dispose();
-            if (ex is OperationCanceledException && _disposed.IsCancellationRequested)
-            {
-                return;
-            }
-
             SamaatLog.Info(Log, $"{earbud.Name}: their Bluetooth Low Energy side didn't open", ex);
             opened = await BuildAsync(earbud, null, CancellationToken.None);
         }
@@ -161,6 +152,56 @@ public sealed class AppleDeviceSource : IDeviceSource
 
         DevicesChanged?.Invoke(this, EventArgs.Empty);
     }
+
+    /// <summary>Looks for the earbuds' own side and opens it: first what is surely theirs at once, then everything heard in the full time.</summary>
+    private async Task<AppleEarbudDevice?> FindAsync(AppleEarbud earbud, CancellationToken ct)
+    {
+        var tried = new HashSet<string>(StringComparer.Ordinal);
+        AppleEarbudDevice? plain = null;
+        foreach (var hurry in new[] { true, false })
+        {
+            var stoppedEarly = false;
+            var heard = await _radio.LookAsync(LookTime, s => stoppedEarly = hurry && BleMatcher.IsCertain(earbud.Name, earbud.Address, s), ct);
+            var candidates = BleMatcher.Candidates(earbud.Name, earbud.Address, heard).Where(c => tried.Add(c.Id)).Take(MostTries).ToList();
+            SamaatLog.Info(Log, $"{earbud.Name}: {candidates.Count} of {heard.Count} Bluetooth Low Energy devices are theirs");
+            foreach (var candidate in candidates)
+            {
+                if (await _radio.ConnectAsync(candidate.Id, ct) is not { } link)
+                {
+                    continue;
+                }
+
+                AppleEarbudDevice device;
+                try
+                {
+                    device = await BuildAsync(earbud, link, ct);
+                }
+                catch
+                {
+                    link.Dispose();
+                    throw;
+                }
+
+                if (device.Identity.Tier != SupportTier.Basic)
+                {
+                    await DisposeAsync(plain);
+                    return device;
+                }
+
+                await DisposeAsync(plain);
+                plain = device; // it said something about itself, which Diagnostics shows
+            }
+
+            if (!stoppedEarly)
+            {
+                break;
+            }
+        }
+
+        return plain;
+    }
+
+    private static ValueTask DisposeAsync(AppleEarbudDevice? device) => device?.DisposeAsync() ?? ValueTask.CompletedTask;
 
     private async Task<AppleEarbudDevice> BuildAsync(AppleEarbud earbud, IBleLink? link, CancellationToken ct)
     {
@@ -215,28 +256,37 @@ public sealed class AppleDeviceSource : IDeviceSource
     }
 
     /// <summary>
-    /// The catalog's answer for what the earbuds said. When they didn't say their vendor but have Jieli's control service,
-    /// it is asked again with Jieli's IDs; a model still has to match by name as well to be taken for that model.
+    /// The catalog's answer for what the earbuds said. Some models are listed by vendor and product number too, which few
+    /// earbuds say over Bluetooth Low Energy. When they didn't, but have a vendor's control service, a model with their exact
+    /// name is taken; and Jieli's service alone is enough for Jieli's driver.
     /// </summary>
     private DriverResolution Resolve(DeviceSignals signals, out DeviceSignals resolvedBy)
     {
         resolvedBy = signals;
         var resolution = _registry.Resolve(signals);
-        if (resolution.Kind != DriverResolutionKind.Generic || signals.VendorId is not null || !signals.Services.Contains(JieliService))
+        var isJieli = signals.Services.Contains(JieliService);
+        if (resolution.Entry is { Generic: false } || signals.VendorId is not null || !(isJieli || signals.Services.Any(GattSerialPort.IsKnown)))
         {
             return resolution;
         }
 
-        var jieli = signals with { VendorId = JieliVendor };
-        var model = _registry.Resolve(jieli with { ProductId = JieliProduct });
-        if (model.Entry is { Generic: false })
+        foreach (var match in _registry.Catalog.Entries.Where(e => e is { Generic: false, Match: { NamePattern: not null, VendorId: not null } }).Select(e => e.Match))
         {
-            resolvedBy = jieli with { ProductId = JieliProduct };
-            return model;
+            var named = signals with { VendorId = match.VendorId, ProductId = match.ProductId };
+            if (match.Score(named) is not null)
+            {
+                resolvedBy = named;
+                return _registry.Resolve(named);
+            }
         }
 
-        resolvedBy = jieli;
-        return _registry.Resolve(jieli);
+        if (!isJieli)
+        {
+            return resolution;
+        }
+
+        resolvedBy = signals with { VendorId = JieliVendor };
+        return _registry.Resolve(resolvedBy);
     }
 
     private static DeviceIdentity Identity(AppleEarbud earbud, SupportTier tier, DeviceSignals? signals, IReadOnlySet<Guid>? services) =>

@@ -124,11 +124,16 @@ internal sealed class FakeGattService(Guid uuid, params FakeGattCharacteristic[]
         Task.FromResult<IReadOnlyList<IGattCharacteristic>>([.. characteristics.Where(c => c.Uuid == characteristicUuid)]);
 }
 
-internal sealed class FakeGattCharacteristic(ushort uuid) : IGattCharacteristic
+internal sealed class FakeGattCharacteristic(Guid uuid) : IGattCharacteristic
 {
     private Action<byte[]>? _subscriber;
 
-    public Guid Uuid { get; } = BluetoothUuid.FromShort(uuid);
+    public FakeGattCharacteristic(ushort uuid)
+        : this(BluetoothUuid.FromShort(uuid))
+    {
+    }
+
+    public Guid Uuid { get; } = uuid;
 
     public byte[]? Value { get; init; }
 

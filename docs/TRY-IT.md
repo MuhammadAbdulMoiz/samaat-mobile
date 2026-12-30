@@ -69,4 +69,4 @@ Please note what happened, using the [hardware checklist](https://github.com/Muh
 
 ## 4. iPhone
 
-There's no iPhone app, and there can't be one that does this. iOS doesn't let apps connect or disconnect Bluetooth headphones, and it doesn't let apps reach most earbuds' control channels. Use the phone preview on your laptop (step 2) to try the phone side.
+The iPhone app does less than the Android one, because Apple allows less, and hasn't been on a real iPhone yet. [IPHONE.md](IPHONE.md) says what works, how to install it from a Windows laptop, and what to try.

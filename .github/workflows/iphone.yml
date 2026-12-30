@@ -78,3 +78,24 @@ jobs:
           name: samaat-iphone
           path: artifacts/ipa/samaat-iphone-unsigned.ipa
           if-no-files-found: error
+
+  # TEMPORARY, removed before the pull request: puts the pictures where the author of this branch can look at them.
+  pictures:
+    if: ${{ !cancelled() && github.ref == 'refs/heads/claude/iphone' }}
+    needs: iphone
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: iphone-screenshots
+          path: /tmp/pictures
+      - run: |
+          git checkout -q --orphan iphone-pictures
+          git rm -rfq . 
+          cp /tmp/pictures/* .
+          git add -A
+          git -c user.name=Claude -c user.email=noreply@anthropic.com commit -qm "Pictures of the simulated iPhone [skip ci]"
+          git push -qf origin iphone-pictures

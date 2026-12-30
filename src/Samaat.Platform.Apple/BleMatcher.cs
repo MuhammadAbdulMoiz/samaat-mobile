@@ -13,28 +13,27 @@ public static class BleMatcher
     private static readonly string[] Suffixes = ["(ble)", "(le)", "-ble", "_ble", " ble", "-le", "_le", " le"];
     private static readonly string[] Prefixes = ["ble-", "ble_", "le-", "le_"];
 
-    public static BleSighting? Pick(string name, string? address, IReadOnlyList<BleSighting> heard)
+    public static BleSighting? Pick(string name, string? address, IReadOnlyList<BleSighting> heard) =>
+        Candidates(name, address, heard).FirstOrDefault();
+
+    /// <summary>
+    /// The devices that are surely these earbuds, best first. More than one, because some earbuds show several Bluetooth Low
+    /// Energy devices with one name (a OnePlus Buds 3 shows two) and only one of them has the controls.
+    /// </summary>
+    public static IReadOnlyList<BleSighting> Candidates(string name, string? address, IReadOnlyList<BleSighting> heard)
     {
-        if (heard.FirstOrDefault(s => Announces(s.ManufacturerData, address)) is { } certain)
-        {
-            return certain;
-        }
-
         var wanted = Plain(name);
-        var named = heard.Where(s => s.Name is not null && Plain(s.Name) == wanted).ToList();
-        if (wanted.Length == 0 || named.Count == 0)
+        var named = heard.Where(s => wanted.Length > 0 && s.Name is not null && Plain(s.Name) == wanted).ToList();
+        // The earbuds' own address in the announcement, then the iPhone's own connections: iOS keeps the earbuds' side open
+        // once they're paired, and that beats anything merely heard.
+        List<BleSighting> sure = [.. heard.Where(s => Announces(s.ManufacturerData, address)).Union(named.Where(s => s.IsConnected))];
+        if (sure.Count > 0)
         {
-            return null;
-        }
-
-        // The iPhone's own connection beats anything merely heard: iOS keeps the earbuds' side open once they're paired.
-        if (named.Where(s => s.IsConnected).ToList() is [var connected])
-        {
-            return connected;
+            return sure;
         }
 
         var nearest = named.OrderByDescending(s => s.Rssi).ToList();
-        return nearest.Count == 1 || nearest[0].Rssi - nearest[1].Rssi >= ClearlyNearer ? nearest[0] : null;
+        return nearest.Count == 1 || (nearest.Count > 1 && nearest[0].Rssi - nearest[1].Rssi >= ClearlyNearer) ? [nearest[0]] : [];
     }
 
     /// <summary>True when looking longer can't give a better answer.</summary>

@@ -19,7 +19,8 @@ internal sealed class IosBleRadio : CBCentralManagerDelegate, IBleRadio
 
     // Services earbuds have open while connected to the iPhone. iOS lists connected devices only by service.
     private static readonly CBUUID[] EarbudServices =
-        [.. new[] { "1800", "180A", "180F", "AE00", "FE2C", "FEBE", "011CF5DA-0000-1000-8000-00805F9B34FB" }.Select(CBUUID.FromString)];
+        [.. new[] { "1800", "180A", "180F", "AE00", "FE2C", "FEBE", "011CF5DA-0000-1000-8000-00805F9B34FB",
+            "0000079A-D102-11E1-9B23-00025B00A5A5", "00001100-D102-11E1-9B23-00025B00A5A5" }.Select(CBUUID.FromString)];
 
     private readonly DispatchQueue _queue = new("io.samaat.bluetooth");
     private readonly Lock _gate = new();
@@ -123,7 +124,12 @@ internal sealed class IosBleRadio : CBCentralManagerDelegate, IBleRadio
 
                 if (enough(heard))
                 {
-                    return heard;
+                    // Earbuds can show two devices at once: let the second one of the same moment in too.
+                    await Task.Delay(300, ct);
+                    lock (_gate)
+                    {
+                        return Sightings();
+                    }
                 }
 
                 try

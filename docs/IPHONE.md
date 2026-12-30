@@ -13,14 +13,17 @@ The iPhone app is the same app as on Android, with less behind it, because Apple
 | Battery alerts | Only while Samaat is open | Same pause. |
 | Share audio, change the output silently | No | No such thing for apps. |
 
-| Earbuds | On an iPhone |
-|---|---|
-| **Audionic ParadoX-E**, other Jieli earbuds with control over Bluetooth Low Energy | Battery per bud, noise control, equalizer presets |
-| Soundcore models that offer Bluetooth Low Energy (some do, some don't) | Battery; noise mode and equalizer shown, not changed, as on the computer |
-| Any earbuds with the standard Bluetooth battery service | One battery level |
-| Samsung Galaxy Buds, Sony, Bose, Nothing and CMF, earbuds with only Google Fast Pair (realme Buds T200 Lite) | Listed, and movable between the iPhone and the computer. No battery, no noise control. |
+| Earbuds | On an iPhone | How sure |
+|---|---|---|
+| **Audionic ParadoX-E**, other Jieli earbuds with control over Bluetooth Low Energy | Battery per bud, noise control, equalizer presets | The ParadoX-E's control was recorded over Bluetooth Low Energy on a real pair, from a computer |
+| **OnePlus, OPPO, realme** (56 models in the list) | Battery and noise mode, shown but not changed | [OneBuds](https://github.com/himanshudev28/OneBuds) does it with a real OnePlus Buds 3, through the same Apple framework |
+| **Soundcore** | Battery, noise mode, equalizer, shown but not changed | [OpenSCQ30](https://github.com/Oppzippy/OpenSCQ30) reaches some models this way; not every one offers it |
+| **Bose** | Battery and noise mode, shown but not changed | [Bose Control](https://github.com/depau/bosectl-android) does it with real QC Ultra Earbuds (2nd gen); needs the earbuds paired with this iPhone |
+| **SOUNDPEATS, MOONDROP, EarFun, Sennheiser** with Qualcomm chips | Battery and noise mode, shown but not changed | [PairFree](https://github.com/Omega-Destroyer/PairFree) has the SOUNDPEATS H3 answering this way; the others are a guess |
+| Any earbuds with the standard Bluetooth battery service | One battery level | A Bluetooth standard |
+| Samsung Galaxy Buds, Sony, Nothing and CMF, Huawei, and earbuds with only Google Fast Pair (**realme Buds T200 Lite**) | Listed, and movable between the iPhone and the computer. No battery, no noise control. | Their control uses classic Bluetooth |
 
-The last row speaks classic Bluetooth serial (RFCOMM). Apple opens that only to [accessories in its MFi programme](https://developer.apple.com/forums/thread/769197), through an app their maker approves.
+The last row speaks classic Bluetooth serial (RFCOMM). Apple opens that only to [accessories in its MFi programme](https://developer.apple.com/forums/thread/769197), through an app their maker approves. Nothing in the first five rows has been tried with Samaat on an iPhone yet.
 
 ## Install it from a Windows laptop
 
