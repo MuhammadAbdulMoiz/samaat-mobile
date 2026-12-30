@@ -4,7 +4,7 @@ namespace Samaat.Mobile.Tests;
 
 /// <summary>
 /// The phone app's layering, read from each project's references, in the style of the desktop's ArchitectureTests.
-/// The shared projects (external/samaat.io) are checked there; this file covers the four phone projects and how they
+/// The shared projects (external/samaat.io) are checked there; this file covers the phone projects and how they
 /// may use the shared ones. A new project or reference has to be added to <see cref="Allowed"/> on purpose.
 /// </summary>
 public sealed class ArchitectureTests
@@ -21,6 +21,8 @@ public sealed class ArchitectureTests
     private const string Preview = "Samaat.Mobile.Preview";
     private const string PlatformAndroid = "Samaat.Platform.Android";
     private const string Android = "Samaat.Android";
+    private const string PlatformApple = "Samaat.Platform.Apple";
+    private const string Ios = "Samaat.iOS";
 
     /// <summary>Which projects each phone project may reference. Anything not listed is a layering violation.</summary>
     private static readonly Dictionary<string, string[]> Allowed = new()
@@ -32,13 +34,17 @@ public sealed class ArchitectureTests
         // Android's implementations of Core, Transport and Handoff contracts, plus the standard Battery Service.
         [PlatformAndroid] = [Core, Transport, Handoff, Standard],
 
+        // What the iPhone app decides, with Apple's frameworks behind interfaces: the same contracts, no iOS types.
+        [PlatformApple] = [Core, Transport, Handoff, Standard],
+
         // Composition roots: the only places that pick drivers and a platform.
         [Android] = [Mobile, PlatformAndroid, Drivers],
+        [Ios] = [Mobile, PlatformApple, Drivers],
         [Preview] = [Mobile],
     };
 
     /// <summary>The only projects that build an executable and wire the app together.</summary>
-    private static readonly HashSet<string> CompositionRoots = [Android, Preview];
+    private static readonly HashSet<string> CompositionRoots = [Android, Ios, Preview];
 
     private static readonly DirectoryInfo Root = FindRoot();
 
@@ -75,6 +81,9 @@ public sealed class ArchitectureTests
 
     private static bool IsAndroidOnly(string project) =>
         Load(project).Descendants("TargetFramework").Any(t => t.Value.Contains("-android", StringComparison.Ordinal));
+
+    private static bool IsIosOnly(string project) =>
+        Load(project).Descendants("TargetFramework").Any(t => t.Value.Contains("-ios", StringComparison.Ordinal));
 
     private static bool IsExecutable(string project) =>
         Load(project).Descendants("OutputType").Any(t => t.Value is "Exe" or "WinExe");
@@ -137,7 +146,7 @@ public sealed class ArchitectureTests
         var notShared = ProjectReferences(Mobile).Where(r => !shared.Contains(r)).ToList();
 
         Assert.Empty(notShared);
-        Assert.False(IsAndroidOnly(Mobile), "Samaat.Mobile must stay platform-neutral so it renders headless");
+        Assert.False(IsAndroidOnly(Mobile) || IsIosOnly(Mobile), "Samaat.Mobile must stay platform-neutral so it renders headless");
     }
 
     [Fact]
@@ -151,18 +160,21 @@ public sealed class ArchitectureTests
             var references = ProjectReferences(project);
             Assert.True(isRoot || !references.Contains(Drivers), $"{project} picks drivers; only a composition root may");
             Assert.True(project == Android || !references.Contains(PlatformAndroid), $"{project} references the Android platform layer");
+            Assert.True(project == Ios || !references.Contains(PlatformApple), $"{project} references the iPhone platform layer");
             Assert.DoesNotContain(references, r => CompositionRoots.Contains(r));
         }
     }
 
-    [Fact]
-    public void ThePlatformLayer_ImplementsContracts_AndDependsOnNoPhoneProject()
+    [Theory]
+    [InlineData(PlatformAndroid)]
+    [InlineData(PlatformApple)]
+    public void ThePlatformLayer_ImplementsContracts_AndDependsOnNoPhoneProject(string platform)
     {
         var phone = PhoneProjects().ToHashSet(StringComparer.Ordinal);
 
-        Assert.DoesNotContain(ProjectReferences(PlatformAndroid), phone.Contains);
-        Assert.Contains(Core, ProjectReferences(PlatformAndroid));
-        Assert.Contains(Handoff, ProjectReferences(PlatformAndroid));
+        Assert.DoesNotContain(ProjectReferences(platform), phone.Contains);
+        Assert.Contains(Core, ProjectReferences(platform));
+        Assert.Contains(Handoff, ProjectReferences(platform));
     }
 
     [Fact]
@@ -170,21 +182,21 @@ public sealed class ArchitectureTests
     {
         var solution = File.ReadAllText(Path.Combine(Root.FullName, "Samaat.Mobile.Android.slnx"));
 
-        var missing = Closure(PhoneProjects()).Where(p => !solution.Contains($"/{p}/{p}.csproj", StringComparison.Ordinal)).ToList();
+        var missing = Closure(PhoneProjects().Where(p => !IsIosOnly(p))).Where(p => !solution.Contains($"/{p}/{p}.csproj", StringComparison.Ordinal)).ToList();
 
         Assert.Empty(missing);
     }
 
     [Fact]
-    public void EveryProjectThatBuildsWithoutAndroid_IsInTheMainSolution()
+    public void EveryProjectThatBuildsAnywhere_IsInTheMainSolution()
     {
         var solution = File.ReadAllText(Path.Combine(Root.FullName, "Samaat.Mobile.slnx"));
-        var neutral = PhoneProjects().Where(p => !IsAndroidOnly(p));
+        var neutral = PhoneProjects().Where(p => !IsAndroidOnly(p) && !IsIosOnly(p));
 
         var missing = Closure(neutral).Where(p => !solution.Contains($"/{p}/{p}.csproj", StringComparison.Ordinal)).ToList();
 
         Assert.Empty(missing);
-        Assert.DoesNotContain(PhoneProjects().Where(IsAndroidOnly), p => solution.Contains($"/{p}/{p}.csproj", StringComparison.Ordinal));
+        Assert.DoesNotContain(PhoneProjects().Where(p => IsAndroidOnly(p) || IsIosOnly(p)), p => solution.Contains($"/{p}/{p}.csproj", StringComparison.Ordinal));
     }
 
     /// <summary>The phone used to keep a fourth copy of the driver list (Jieli and Fast Pair only, so no Bose).</summary>
@@ -201,6 +213,7 @@ public sealed class ArchitectureTests
         Assert.True(handWritten.Count == 0,
             $"Build the registry with Samaat.Drivers.BuiltInDrivers.CreateRegistry instead: {string.Join(", ", handWritten)}");
         Assert.Contains("BuiltInDrivers.CreateRegistry(", File.ReadAllText(Path.Combine(Root.FullName, "src", Android, "AndroidHost.cs")));
+        Assert.Contains("BuiltInDrivers.CreateRegistry(", File.ReadAllText(Path.Combine(Root.FullName, "src", Ios, "IosHost.cs")));
     }
 
     [Fact]

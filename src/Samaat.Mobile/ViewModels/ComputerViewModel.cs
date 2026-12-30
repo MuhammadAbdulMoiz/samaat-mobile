@@ -66,6 +66,9 @@ public sealed partial class ComputerViewModel : ObservableObject, IDisposable
 
     public bool ShowSearching => !HasNearby;
 
+    /// <summary>What to know before moving earbuds from this phone.</summary>
+    public string MovingText => _runtime.Platform.Words.Moving;
+
     public string HowToText => "On the computer, open Samaat, go to Settings, and choose Pair a phone. Keep both on the same Wi-Fi.";
 
     /// <summary>Shown while a code is on screen.</summary>
@@ -125,6 +128,8 @@ public sealed partial class ComputerViewModel : ObservableObject, IDisposable
             IsDialing = false;
         }
 
+        // By now the computer has said its name; until then the iPhone only knows an address.
+        computer = string.IsNullOrWhiteSpace(session.PeerName) ? computer : computer with { Name = session.PeerName };
         _session = session;
         _pairingWith = computer;
         PairingTitle = $"Pairing with {computer.Name}";
@@ -249,7 +254,7 @@ public sealed partial class ComputerViewModel : ObservableObject, IDisposable
             Nearby.Clear();
             foreach (var computerNearby in nearby)
             {
-                Nearby.Add(new NearbyComputerViewModel(computerNearby, BeginAsync));
+                Nearby.Add(new NearbyComputerViewModel(computerNearby, _runtime.Platform.Words.ComputerFound, BeginAsync));
             }
 
             OnPropertyChanged(nameof(HasNearby));
@@ -266,13 +271,13 @@ public sealed partial class ComputerViewModel : ObservableObject, IDisposable
 
 public sealed record ComputerEarbudsViewModel(string Name, bool IsConnected, string StateText);
 
-public sealed class NearbyComputerViewModel(NearbyComputer computer, Func<NearbyComputer, Task> pair)
+public sealed class NearbyComputerViewModel(NearbyComputer computer, string detail, Func<NearbyComputer, Task> pair)
 {
     public NearbyComputer Computer { get; } = computer;
 
     public string Name => Computer.Name;
 
-    public string Detail => "Ready to pair";
+    public string Detail => detail;
 
     public string PairAccessibleName => $"Pair with {Name}";
 

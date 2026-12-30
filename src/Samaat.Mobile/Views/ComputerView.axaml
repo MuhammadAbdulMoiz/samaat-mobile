@@ -25,7 +25,7 @@
           <TextBlock Text="{Binding LinkError}" TextWrapping="Wrap" />
         </Border>
         <TextBlock Classes="meta" TextWrapping="Wrap"
-                   Text="Open an earbuds page to move them between this phone and the computer. Either side can start the move." />
+                   Text="{Binding MovingText}" />
         <Button Classes="subtle" HorizontalAlignment="Left" Content="Forget this computer" Command="{Binding AskForgetCommand}"
                 IsVisible="{Binding !IsConfirmingForget}" ui:FocusOn.Shown="True" />
         <!-- Forgetting can't be undone from here, so it asks first -->

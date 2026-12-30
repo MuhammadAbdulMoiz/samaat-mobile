@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Samaat.Core.Devices;
 using Samaat.Mobile.Diagnostics;
 using Samaat.Mobile.Runtime;
 
@@ -36,7 +37,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _runtime = runtime;
         _post = post ?? (a => Dispatcher.UIThread.Post(a));
         Computer = new ComputerViewModel(runtime, _post, ShowMessage);
-        Settings = new SettingsViewModel(runtime.Settings, ThemePolicy.Apply, AccentPalette.Apply, runtime.Alerts, runtime.Platform.RequestNotificationPermissionAsync, _post);
+        Settings = new SettingsViewModel(runtime.Settings, ThemePolicy.Apply, AccentPalette.Apply, runtime.Alerts, runtime.Platform.RequestNotificationPermissionAsync, _post, runtime.Platform.Words);
         _runtime.Registry.DevicesChanged += (_, _) => _post(SyncDevices);
         _runtime.Audio.Changed += (_, _) => _post(RefreshBanner);
         Settings.PropertyChanged += (_, e) =>
@@ -81,7 +82,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     public bool ShowEmpty => IsEarbuds && SelectedDevice is null && !HasDevices && !HasBanner;
 
-    public string EmptyText => "No earbuds are paired with this phone. Pair them in Bluetooth settings, then come back.";
+    public string EmptyText => _runtime.Platform.Words.NoEarbuds;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsEarbuds), nameof(IsComputer), nameof(IsSettings), nameof(ShowDeviceList), nameof(ShowDevice), nameof(ShowDiagnostics), nameof(ShowEmpty), nameof(Title), nameof(CanGoBack), nameof(ShowBrand))]
@@ -267,6 +268,21 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         var current = _runtime.Registry.Devices;
         foreach (var stale in Devices.Where(vm => !current.Contains(vm.Device)).ToList())
         {
+            // The same earbuds, opened again (their driver answered, or they came back): keep their row and the open page.
+            if (current.FirstOrDefault(d => d.Identity.Id == stale.Device.Identity.Id) is { } again && Devices.All(vm => vm.Device != again))
+            {
+                var fresh = NewItem(again);
+                var open = ReferenceEquals(SelectedDevice, stale);
+                Devices[Devices.IndexOf(stale)] = fresh;
+                if (open)
+                {
+                    SelectedDevice = fresh;
+                }
+
+                stale.Dispose();
+                continue;
+            }
+
             if (ReferenceEquals(SelectedDevice, stale))
             {
                 SelectedDevice = null;
@@ -278,13 +294,16 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         foreach (var device in current.Where(d => Devices.All(vm => vm.Device != d)))
         {
-            Devices.Add(new DeviceItemViewModel(device, _runtime, _post, ShowMessage, () => GoAcross(MobileTab.Computer), () => OpenDiagnostics(device)));
+            Devices.Add(NewItem(device));
         }
 
         OnPropertyChanged(nameof(HasDevices));
         OnPropertyChanged(nameof(ShowDeviceList));
         OnPropertyChanged(nameof(ShowEmpty));
     }
+
+    private DeviceItemViewModel NewItem(IEarbudDevice device) =>
+        new(device, _runtime, _post, ShowMessage, () => GoAcross(MobileTab.Computer), () => OpenDiagnostics(device));
 
     public void Dispose()
     {

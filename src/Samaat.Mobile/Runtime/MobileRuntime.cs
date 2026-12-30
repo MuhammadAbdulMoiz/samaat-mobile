@@ -37,6 +37,9 @@ public interface IMobilePlatform
     /// </summary>
     bool PrefersReducedMotion => false;
 
+    /// <summary>The sentences that depend on what this phone lets an app do.</summary>
+    PhoneWording Words => PhoneWording.Android;
+
     /// <summary>Android's "Font size" setting as a multiplier (1 = default). Avalonia ignores it, so <see cref="FontScaling"/> applies it.</summary>
     double FontScale => 1.0;
 
@@ -50,6 +53,9 @@ public interface IMobilePlatform
 public sealed class NoMobilePlatform : IMobilePlatform
 {
     public string Name => "simulator";
+
+    /// <summary>The preview, the iPhone simulator and tests set it to the phone they stand in for.</summary>
+    public PhoneWording Words { get; set; } = PhoneWording.Android;
 
     public int PermissionRequests { get; private set; }
 

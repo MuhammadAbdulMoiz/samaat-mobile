@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- The iPhone app: hosts Samaat.Mobile's UI and puts Apple's frameworks behind Samaat.Platform.Apple's interfaces.
+         Building it takes a Mac with Xcode, so only the iPhone CI job does (.github/workflows/iphone.yml); see Samaat.Mobile.slnx. -->
+    <TargetFramework>net10.0-ios</TargetFramework>
+    <SupportedOSPlatformVersion>16.0</SupportedOSPlatformVersion>
+    <OutputType>Exe</OutputType>
+    <ApplicationId>io.samaat.app</ApplicationId>
+    <ApplicationTitle>Samaat</ApplicationTitle>
+    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationDisplayVersion>0.1.0</ApplicationDisplayVersion>
+    <!-- Core's device catalog and settings use reflection-based System.Text.Json, which trimmed builds turn off by default. -->
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+    <!-- iOS runs no code made at run time. Everything is compiled ahead; this keeps an interpreter for the few generic
+         calls (reflection-based JSON) the compiler can't foresee, which would otherwise crash on the iPhone only. -->
+    <MtouchInterpreter>-all</MtouchInterpreter>
+    <!-- Xcode's own PNG variant can't be read by the app's drawing library. -->
+    <OptimizePNGs>false</OptimizePNGs>
+    <!-- Apple's bindings change with every Xcode, and this project only builds in its own CI job. -->
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(SamaatSelfCheck)' == 'true'">
+    <!-- CI's simulator build: checks the parts a simulator can run and opens the page a screenshot asks for. Never in the app people install. -->
+    <DefineConstants>$(DefineConstants);SELF_CHECK</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The desktop's device catalog, profiles and artwork photos, at devices/ in the app. -->
+    <BundleResource Include="$(SamaatShared)devices\**\*.json" Link="devices\%(RecursiveDir)%(Filename)%(Extension)" />
+    <BundleResource Include="$(SamaatShared)devices\**\*.png" Link="devices\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.iOS" VersionOverride="$(AvaloniaVersion)" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Samaat.Mobile\Samaat.Mobile.csproj" />
+    <ProjectReference Include="..\Samaat.Platform.Apple\Samaat.Platform.Apple.csproj" />
+    <!-- The one list of shipped drivers, shared with the desktop app, the CLI and Android. -->
+    <ProjectReference Include="$(SamaatShared)src\Samaat.Drivers\Samaat.Drivers.csproj" />
+  </ItemGroup>
+  <!-- Samaat.Mobile copies devices/ beside itself for tests and the preview; the app already has it from BundleResource. -->
+  <Target Name="SamaatDropCopiedDevices" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <_SamaatCopiedDevice Include="@(ResolvedFileToPublish)" Condition="$([System.String]::Copy('%(ResolvedFileToPublish.RelativePath)').Replace('\', '/').StartsWith('devices/'))" />
+      <ResolvedFileToPublish Remove="@(_SamaatCopiedDevice)" />
+    </ItemGroup>
+  </Target>
+</Project>
