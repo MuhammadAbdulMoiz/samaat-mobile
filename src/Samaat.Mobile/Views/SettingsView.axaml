@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Samaat.Mobile.ViewModels"
              xmlns:set="using:Samaat.Core.Settings"
+             xmlns:ui="using:Samaat.UI.Controls"
              xmlns:uilogo="using:Samaat.UI"
              x:Class="Samaat.Mobile.Views.SettingsView"
              x:DataType="vm:SettingsViewModel">
@@ -22,50 +23,50 @@
                   CommandParameter="{x:Static set:ThemeChoice.System}" AutomationProperties.Name="System">
             <StackPanel Spacing="8">
               <Border Classes="themeSketch">
-              <Grid ColumnDefinitions="*,*">
-                <ThemeVariantScope RequestedThemeVariant="Light">
-                  <Grid RowDefinitions="*,*" Background="{DynamicResource Samaat.Bg}">
-                    <Border Background="{DynamicResource Samaat.Surface2}" CornerRadius="{StaticResource Samaat.Radius.Hairline}" Margin="8,8,8,4" />
-                    <Border Grid.Row="1" Background="{DynamicResource Samaat.Accent}" CornerRadius="{StaticResource Samaat.Radius.Hairline}" Margin="8,4,16,16" />
-                  </Grid>
-                </ThemeVariantScope>
-                <ThemeVariantScope Grid.Column="1" RequestedThemeVariant="Dark">
-                  <Grid RowDefinitions="*,*" Background="{DynamicResource Samaat.Bg}">
-                    <Border Background="{DynamicResource Samaat.Surface2}" CornerRadius="{StaticResource Samaat.Radius.Hairline}" Margin="8,8,8,4" />
-                    <Border Grid.Row="1" Background="{DynamicResource Samaat.Accent}" CornerRadius="{StaticResource Samaat.Radius.Hairline}" Margin="8,4,16,16" />
-                  </Grid>
-                </ThemeVariantScope>
-              </Grid>
+                <Grid ColumnDefinitions="*,*">
+                  <ThemeVariantScope RequestedThemeVariant="Light">
+                      <Panel ClipToBounds="True">
+                        <ui:LitStage />
+                      <Ellipse Classes="sketchRing" HorizontalAlignment="Right" Margin="0,0,-24,8" />
+                      </Panel>
+                  </ThemeVariantScope>
+                  <ThemeVariantScope Grid.Column="1" RequestedThemeVariant="Dark">
+                      <Panel ClipToBounds="True">
+                        <ui:LitStage />
+                      <Ellipse Classes="sketchRing" HorizontalAlignment="Left" Margin="-24,0,0,8" />
+                      </Panel>
+                  </ThemeVariantScope>
+                </Grid>
               </Border>
-              <TextBlock Text="System" FontWeight="SemiBold" HorizontalAlignment="Center" />
+              <Viewbox StretchDirection="DownOnly"><TextBlock Text="System" FontWeight="SemiBold" /></Viewbox>
             </StackPanel>
           </Button>
           <Button Classes="themeTile" Classes.selected="{Binding IsLightTheme}" Command="{Binding SetThemeCommand}"
                   CommandParameter="{x:Static set:ThemeChoice.Light}" AutomationProperties.Name="Light">
             <StackPanel Spacing="8">
               <Border Classes="themeSketch">
-              <ThemeVariantScope RequestedThemeVariant="Light">
-                  <Grid RowDefinitions="*,*" Background="{DynamicResource Samaat.Bg}">
-                    <Border Background="{DynamicResource Samaat.Surface2}" CornerRadius="{StaticResource Samaat.Radius.Hairline}" Margin="8,8,20,4" />
-                    <Border Grid.Row="1" Background="{DynamicResource Samaat.Accent}" CornerRadius="{StaticResource Samaat.Radius.Hairline}" Margin="8,4,32,16" />
-                  </Grid>
-              </ThemeVariantScope>
+                <ThemeVariantScope RequestedThemeVariant="Light">
+                  <Panel ClipToBounds="True">
+                    <ui:LitStage />
+                    <Ellipse Classes="sketchRing" HorizontalAlignment="Center" Margin="0,0,0,8" />
+                  </Panel>
+                </ThemeVariantScope>
               </Border>
-              <TextBlock Text="Light" FontWeight="SemiBold" HorizontalAlignment="Center" />
+              <Viewbox StretchDirection="DownOnly"><TextBlock Text="Light" FontWeight="SemiBold" /></Viewbox>
             </StackPanel>
           </Button>
           <Button Classes="themeTile" Classes.selected="{Binding IsDarkTheme}" Command="{Binding SetThemeCommand}"
                   CommandParameter="{x:Static set:ThemeChoice.Dark}" AutomationProperties.Name="Dark">
             <StackPanel Spacing="8">
               <Border Classes="themeSketch">
-              <ThemeVariantScope RequestedThemeVariant="Dark">
-                  <Grid RowDefinitions="*,*" Background="{DynamicResource Samaat.Bg}">
-                    <Border Background="{DynamicResource Samaat.Surface2}" CornerRadius="{StaticResource Samaat.Radius.Hairline}" Margin="8,8,20,4" />
-                    <Border Grid.Row="1" Background="{DynamicResource Samaat.Accent}" CornerRadius="{StaticResource Samaat.Radius.Hairline}" Margin="8,4,32,16" />
-                  </Grid>
-              </ThemeVariantScope>
+                <ThemeVariantScope RequestedThemeVariant="Dark">
+                  <Panel ClipToBounds="True">
+                    <ui:LitStage />
+                    <Ellipse Classes="sketchRing" HorizontalAlignment="Center" Margin="0,0,0,8" />
+                  </Panel>
+                </ThemeVariantScope>
               </Border>
-              <TextBlock Text="Dark" FontWeight="SemiBold" HorizontalAlignment="Center" />
+              <Viewbox StretchDirection="DownOnly"><TextBlock Text="Dark" FontWeight="SemiBold" /></Viewbox>
             </StackPanel>
           </Button>
         </UniformGrid>
@@ -171,9 +172,17 @@
     </Border>
 
     <Border Classes="panel">
-      <Grid ColumnDefinitions="Auto,*">
-        <Image Source="{x:Static uilogo:Logo.Image}" Width="40" Height="40" VerticalAlignment="Top" AutomationProperties.Name="Samaat logo" />
-        <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+      <StackPanel Spacing="16">
+        <Border CornerRadius="{StaticResource Samaat.Radius.Tile}" ClipToBounds="True">
+          <Panel Height="168">
+            <ui:LitStage Anchor="{Binding #Mark}" Floor="4" InnerRing="130" Reach="0.6" />
+            <Panel Width="88" Height="88" Margin="0,0,0,16">
+              <ui:FloorMirror Of="{Binding #Mark}" />
+              <Image x:Name="Mark" Source="{x:Static uilogo:Logo.Image}" AutomationProperties.Name="Samaat logo" />
+            </Panel>
+          </Panel>
+        </Border>
+        <StackPanel>
           <TextBlock Text="Samaat" Classes="display" FontSize="{DynamicResource Samaat.FontSize.Heading}" />
           <TextBlock Text="{Binding VersionText}" Classes="meta" />
           <TextBlock Text="A companion for Bluetooth earbuds from any brand" Classes="meta" TextWrapping="Wrap" />
@@ -187,7 +196,7 @@
             </HyperlinkButton>
           </WrapPanel>
         </StackPanel>
-      </Grid>
+      </StackPanel>
     </Border>
   </StackPanel>
 </UserControl>
