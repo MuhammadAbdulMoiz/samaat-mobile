@@ -2,6 +2,15 @@
 
 The iPhone app is the same app as on Android, with less behind it, because Apple lets an app do less with earbuds. It is **not yet tried on a real iPhone**; the checklist at the end is what's left to find out.
 
+<p>
+  <img src="images/iphone-devices.png" width="24%" alt="The earbuds list on a simulated iPhone" />
+  <img src="images/iphone-device.png" width="24%" alt="One pair of earbuds with each level" />
+  <img src="images/iphone-computer.png" width="24%" alt="Pairing with a computer" />
+  <img src="images/iphone-devices-light.png" width="24%" alt="The earbuds list in light mode" />
+</p>
+
+*From a simulated iPhone with simulated earbuds.*
+
 ## What works, and what Apple blocks
 
 | Feature | On an iPhone | Why |

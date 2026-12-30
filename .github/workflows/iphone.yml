@@ -3,7 +3,7 @@ name: iPhone
 # The iPhone app needs a Mac to build, so it has its own workflow and runs only when something in the app changed.
 on:
   push:
-    branches: [main, claude/iphone]
+    branches: [main]
     paths: &app
       - 'src/Samaat.iOS/**'
       - 'src/Samaat.Platform.Apple/**'
@@ -95,51 +95,3 @@ jobs:
         with:
           name: iphone-screenshots
           path: artifacts/screenshots
-
-  # TEMPORARY, removed before the pull request: puts the pictures where the author of this branch can look at them.
-  pictures:
-    if: ${{ always() && needs.simulator.result == 'success' && needs.file.result == 'success' && github.ref == 'refs/heads/claude/iphone' }}
-    needs: [simulator, file]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: iphone-screenshots
-          path: /tmp/pictures
-      - uses: actions/download-artifact@v4
-        with:
-          name: samaat-iphone
-          path: /tmp/file
-      - run: |
-          git checkout -q --orphan iphone-pictures
-          git rm -rfq . 
-          cp /tmp/pictures/* .
-          find /tmp/file -name '*.ipa' -size -95M -exec cp {} . ';'
-          git add -A
-          git -c user.name=Claude -c user.email=noreply@anthropic.com commit -qm "Pictures of the simulated iPhone [skip ci]"
-          git push -qf origin iphone-pictures
-
-  # TEMPORARY too: the file alone, before the pictures are taken.
-  early:
-    if: ${{ github.ref == 'refs/heads/claude/iphone' }}
-    needs: file
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: samaat-iphone
-          path: /tmp/file
-      - run: |
-          ls -l /tmp/file
-          git checkout -q --orphan iphone-pictures
-          git rm -rfq .
-          find /tmp/file -name '*.ipa' -size -95M -exec cp {} . ';'
-          git add -A
-          git -c user.name=Claude -c user.email=noreply@anthropic.com commit -qm "The iPhone file [skip ci]"
-          git push -qf origin iphone-pictures
