@@ -8,7 +8,7 @@ What the phone app has of the desktop app (`external/samaat.io/src/Samaat.App`),
 
 | Desktop | Phone | Notes |
 |---|---|---|
-| Device artwork with the battery ring, split photos per bud and case, "Change look" | Done | Same `devices/` photos and looks. |
+| Device artwork with the battery ring, split pictures per bud and case, "Change look" with colours, your own photo and every model | Done | Same `devices/` pictures and choices; on the phone each level of the menu takes the list's place. |
 | Battery tiles: left, right, case, with low and critical in words | Done | |
 | "Overall" tile, renamed "Lowest bud" (owner decision) | Done | The list shows it beside each device: the lowest bud when a bud reports a level, the combined level when that is all there is. |
 | Battery caption naming every piece without a level | Done | Same rule (the phone's `BatterySummary`). |

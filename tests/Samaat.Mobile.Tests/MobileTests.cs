@@ -425,34 +425,36 @@ public sealed class MobileTests : IAsyncDisposable
         await StartAsync();
         var buds = _viewModel.Devices.Single(d => d.Name == "Simulated Buds Pro");
 
-        // No profile matches the simulator, and it reports each bud: the desktop's "separate pieces" look.
-        Assert.True(buds.ShowUnknownPieces);
+        // The simulator's name is close enough to a Galaxy Buds Pro, and it reports each bud: that model's pieces.
+        Assert.True(buds.ShowArtworkParts);
         Assert.False(buds.ShowRing);
         Assert.Equal(["93", "81", "64"], buds.Pieces.Select(p => p.Value));
 
-        // "Change look" offers the same models with photos as the desktop, from the same devices/ folder.
-        Assert.Equal(["Automatic", "Unknown · single", "Unknown · separate pieces"], buds.LookOptions.Take(3).Select(o => o.Label));
-        Assert.Contains(buds.LookOptions, o => o.Label == "Audionic ParadoX-E");
-        Assert.Contains(buds.LookOptions, o => o.Label == "realme Buds T200 Lite");
+        // Without a picture they are drawn, each piece on its own.
+        LookTests.Pick(buds, "Unknown · separate pieces");
+        Assert.True(buds.ShowUnknownPieces);
+
+        // "Change look" offers the desktop's menu, from the same devices/ folder.
+        Assert.Equal(["Automatic", "Your own photo…", "Unknown · single", "Unknown · separate pieces", "Another model"], buds.LookOptions.Select(o => o.Label));
 
         // A model with part photos: left bud, right bud and case, each with its own level.
-        buds.LookOptions.Single(o => o.Label == "Audionic ParadoX-E").Select.Execute(null);
+        LookTests.Pick(buds, "Another model", "Audionic", "Audionic ParadoX-E");
         Assert.True(buds.ShowArtworkParts);
         Assert.Equal(3, buds.Pieces.Count);
         Assert.All(buds.Pieces, piece => Assert.True(piece.Photo?.Size.Width > 0));
         Assert.Equal("audionic.paradox-e", _runtime.Looks.Get(buds.Device.Identity.Id));
-        Assert.True(buds.LookOptions.Single(o => o.Label == "Audionic ParadoX-E").IsSelected);
+        Assert.Equal(["Another model"], buds.LookOptions.Where(o => o.IsSelected).Select(o => o.Label)); // back at the first list
 
         // A headset: one photo inside the ring.
         var headset = _viewModel.Devices.Single(d => d.Name == "Simulated Headset");
-        headset.LookOptions.Single(o => o.Label == "Microsoft Modern Wireless Headset").Select.Execute(null);
+        LookTests.Pick(headset, "Another model", "Microsoft", "Microsoft Modern Wireless Headset");
         Assert.True(headset.HasArtworkImage);
         Assert.True(headset.ShowRing);
 
         // Back to Automatic forgets the choice.
         buds.LookOptions.Single(o => o.Label == "Automatic").Select.Execute(null);
         Assert.Null(_runtime.Looks.Get(buds.Device.Identity.Id));
-        Assert.True(buds.ShowUnknownPieces);
+        Assert.Contains(buds.LookOptions, o => o.HasSwatch); // the Galaxy Buds Pro's colours
     }
 
     [AvaloniaFact]
@@ -536,10 +538,10 @@ public sealed class MobileTests : IAsyncDisposable
         _window.Height = 892;
 
         // The desktop's artwork: a model with part photos, and a headset photo in the ring.
-        buds.LookOptions.Single(o => o.Label == "Audionic ParadoX-E").Select.Execute(null);
+        LookTests.Pick(buds, "Another model", "Audionic", "Audionic ParadoX-E");
         Capture("device-artwork");
         var headset = _viewModel.Devices.Single(d => d.Name == "Simulated Headset");
-        headset.LookOptions.Single(o => o.Label == "Microsoft Modern Wireless Headset").Select.Execute(null);
+        LookTests.Pick(headset, "Another model", "Microsoft", "Microsoft Modern Wireless Headset");
         _viewModel.OpenCommand.Execute(headset);
         Capture("device-photo");
     }

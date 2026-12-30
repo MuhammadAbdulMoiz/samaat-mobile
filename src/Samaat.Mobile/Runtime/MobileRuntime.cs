@@ -118,6 +118,7 @@ public sealed class MobileRuntime : IAsyncDisposable
         Profiles = profiles ?? DeviceProfileDb.Empty;
         Settings = settings;
         Looks = new ArtworkChoices(settings);
+        Pictures = settings is null ? null : new UI.OwnPictures(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(settings.Path))!, "pictures"));
         Alerts = new BatteryAlertSettings(settings);
         Time = time ?? TimeProvider.System;
         Registry = new DeviceRegistry(sources);
@@ -138,6 +139,15 @@ public sealed class MobileRuntime : IAsyncDisposable
 
     /// <summary>The artwork look picked per device ("Change look"), as on the desktop.</summary>
     public ArtworkChoices Looks { get; }
+
+    /// <summary>The pictures people took of their own earbuds, next to the settings file; null without one.</summary>
+    public UI.OwnPictures? Pictures { get; }
+
+    /// <summary>Opens a picture by the path its profile gives; a phone whose pictures stay packed in the app sets its own.</summary>
+    public Func<string, Stream> OpenPicture { get; init; } = File.OpenRead;
+
+    /// <summary>Asks for a picture; set by the main view, which knows the phone's picker. Null as an answer is no picture.</summary>
+    public Func<Task<Stream?>>? PickPicture { get; set; }
 
     /// <summary>The battery-alert choices: thresholds, the case, system notifications.</summary>
     public BatteryAlertSettings Alerts { get; }

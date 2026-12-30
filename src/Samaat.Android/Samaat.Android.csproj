@@ -21,6 +21,7 @@
     <!-- Link, not LinkBase: the files sit outside the project, and LinkBase kept their full path inside the APK. -->
     <AndroidAsset Include="$(SamaatShared)devices\**\*.json" Link="Assets\devices\%(RecursiveDir)%(Filename)%(Extension)" />
     <AndroidAsset Include="$(SamaatShared)devices\**\*.png" Link="Assets\devices\%(RecursiveDir)%(Filename)%(Extension)" />
+    <AndroidAsset Include="$(SamaatShared)devices\**\*.webp" Exclude="$(SamaatShared)devices\**\*-source.webp" Link="Assets\devices\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia.Android" />
