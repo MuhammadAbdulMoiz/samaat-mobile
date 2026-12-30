@@ -1,0 +1,11 @@
+2026-12-30 16:48:47.300 Samaat.iOS[23167:67569] Samaat: 2026-12-30T16:48:47.166Z INFO  Handoff: Simulated Buds Pro: Starting a move ToPhone with iPhone
+2026-12-30 16:48:47.310 Samaat.iOS[23167:67569] Samaat: 2026-12-30T16:48:47.310Z INFO  Handoff: Simulated Buds Pro: Checking: Checking iPhone…
+2026-12-30 16:48:47.392 Samaat.iOS[23167:67572] Samaat: 2026-12-30T16:48:47.392Z INFO  Handoff: Simulated Buds Pro: prepare on the phone: Confirmed
+2026-12-30 16:48:47.392 Samaat.iOS[23167:67572] Samaat: 2026-12-30T16:48:47.392Z INFO  Handoff: Simulated Buds Pro: Releasing: Disconnecting from this computer…
+2026-12-30 16:48:47.821 Samaat.iOS[23167:67574] Samaat: 2026-12-30T16:48:47.762Z INFO  Handoff: Simulated Buds Pro: disconnect here: Confirmed
+2026-12-30 16:48:47.852 Samaat.iOS[23167:67574] Samaat: 2026-12-30T16:48:47.825Z INFO  Handoff: Simulated Buds Pro: Connecting: Connecting on iPhone…
+2026-12-30 16:48:47.870 Samaat.iOS[23167:67574] Samaat: 2026-12-30T16:48:47.866Z INFO  Handoff: Simulated Buds Pro: connect on iPhone: Confirmed
+2026-12-30 16:48:47.873 Samaat.iOS[23167:67574] Samaat: 2026-12-30T16:48:47.872Z INFO  Handoff: Simulated Buds Pro: Moved: Simulated Buds Pro moved to iPhone.
+2026-12-30 16:48:47.887 Samaat.iOS[23167:67574] Samaat self-check: PASS pairing and an encrypted link: Simulated Buds Pro moved to iPhone.
+2026-12-30 16:48:48.221 Samaat.iOS[23167:67574] Samaat self-check: PASS the catalog, profiles and photos in the app: Audionic ParadoX-E · Jieli RCSP driver; 19 photos
+2026-12-30 16:48:48.224 Samaat.iOS[23167:67574] Samaat self-check: PASS the network to look for a computer on: 253 addresses
