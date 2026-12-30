@@ -272,7 +272,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         else if (!_runtime.Audio.IsBluetoothOn)
         {
             BannerText = "Bluetooth is off";
-            BannerAction = "Turn on";
+            BannerAction = _runtime.Platform.Words.TurnOnBluetooth;
         }
         else
         {

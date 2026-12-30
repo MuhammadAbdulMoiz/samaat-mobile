@@ -48,7 +48,9 @@ internal sealed class IosMobilePlatform(IosBleRadio radio) : IMobilePlatform
     public bool PrefersReducedMotion => UIAccessibility.IsReduceMotionEnabled;
 
     /// <summary>The iPhone's text size, as body text's size over its usual 17 points.</summary>
-    public double FontScale => Math.Clamp(UIFontMetrics.DefaultMetrics.GetScaledValue(17) / 17.0, FontScaling.MinScale, FontScaling.MaxScale);
+    public double FontScale => TextSize;
+
+    internal static double TextSize => Math.Clamp(UIFontMetrics.DefaultMetrics.GetScaledValue(17) / 17.0, FontScaling.MinScale, FontScaling.MaxScale);
 
     /// <summary>Apple lets an app open only its own page in Settings; Bluetooth is one step back from there.</summary>
     public void OpenBluetoothSettings() => UIApplication.SharedApplication.BeginInvokeOnMainThread(() =>

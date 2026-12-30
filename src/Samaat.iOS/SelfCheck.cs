@@ -60,7 +60,7 @@ internal static class SelfCheck
 
         var scenario = page.Contains("empty", StringComparison.Ordinal) ? SimulatorScenario.Empty
             : page.Contains("worst", StringComparison.Ordinal) ? SimulatorScenario.WorstCase : SimulatorScenario.Demo;
-        return SimulatedMobile.Create(bus.CreateListener(), scenario: scenario, platform: new NoMobilePlatform { Words = PhoneWording.IPhone });
+        return SimulatedMobile.Create(bus.CreateListener(), scenario: scenario, platform: new NoMobilePlatform { Words = PhoneWording.IPhone, FontScale = IosMobilePlatform.TextSize });
     }
 
     private static PhoneLinkHost? _computer;

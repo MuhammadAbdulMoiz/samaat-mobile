@@ -7,6 +7,7 @@ namespace Samaat.Mobile.Runtime;
 /// <param name="NoEarbuds">The heading of the empty list.</param>
 /// <param name="EarbudSteps">The three steps under it that bring earbuds here.</param>
 /// <param name="OpenSettings">The button under those steps.</param>
+/// <param name="TurnOnBluetooth">The button beside "Bluetooth is off".</param>
 /// <param name="NoBattery">The earbuds have no level Samaat can read.</param>
 /// <param name="NoNoiseControl">Samaat has no way to their noise control.</param>
 /// <param name="NotificationsOff">Alerts are on in Samaat and off in the phone.</param>
@@ -14,7 +15,7 @@ namespace Samaat.Mobile.Runtime;
 /// <param name="MovingIsFor">On the Computer page before pairing: what pairing is good for.</param>
 /// <param name="Moving">On the Computer page: how a move works from here.</param>
 public sealed record PhoneWording(
-    string NoEarbuds, IReadOnlyList<GuideStep> EarbudSteps, string OpenSettings, string NoBattery, string NoNoiseControl,
+    string NoEarbuds, IReadOnlyList<GuideStep> EarbudSteps, string OpenSettings, string TurnOnBluetooth, string NoBattery, string NoNoiseControl,
     string NotificationsOff, string ComputerFound, string MovingIsFor, string Moving)
 {
     public static PhoneWording Android { get; } = new(
@@ -26,6 +27,7 @@ public sealed record PhoneWording(
             new("3", "Come back to Samaat", "They show up here with their battery and controls"),
         ],
         OpenSettings: "Bluetooth settings",
+        TurnOnBluetooth: "Turn on",
         NoBattery: "This device reports no battery level",
         NoNoiseControl: "Samaat can't control noise cancelling on this device yet. That needs support for this model's own protocol.",
         NotificationsOff: "Notifications are off for Samaat in Android settings",
@@ -42,6 +44,7 @@ public sealed record PhoneWording(
             new("3", "Find them here", "With battery and controls, where the earbuds share them over Bluetooth Low Energy"),
         ],
         OpenSettings: "Open Settings",
+        TurnOnBluetooth: "Open Settings",
         NoBattery: "Apple doesn't let apps read this level, and these earbuds don't send it to Samaat. The iPhone's Batteries widget may show it.",
         NoNoiseControl: "Samaat can't reach noise control on these earbuds from an iPhone. Apple lets apps use only Bluetooth Low Energy, and Samaat found no noise control it knows there.",
         NotificationsOff: "Notifications are off for Samaat in the iPhone's settings",
