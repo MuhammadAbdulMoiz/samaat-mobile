@@ -162,7 +162,9 @@ internal sealed class AndroidMobilePlatform(Context context, AndroidPhoneAudio a
         var wanted = new List<string>();
         if (OperatingSystem.IsAndroidVersionAtLeast(31))
         {
+            // One question for both ("Nearby devices"). Without the second, Samaat works but can't find JBL and QCY controls.
             wanted.Add(global::Android.Manifest.Permission.BluetoothConnect);
+            wanted.Add(global::Android.Manifest.Permission.BluetoothScan);
         }
 
         // Notifications are asked separately, only when battery alerts use them (RequestNotificationPermissionAsync).
