@@ -34,12 +34,16 @@ env:
 
 jobs:
   file:
-    runs-on: macos-26
+    # An Intel Mac: GitHub's newer ones are often all taken, and this job doesn't need one.
+    runs-on: macos-26-intel
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: true
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.SDK }}
       - name: Choose Xcode and .NET, and install the iPhone workload
         run: |
           sudo xcode-select -s "$XCODE"
@@ -68,9 +72,6 @@ jobs:
           if-no-files-found: error
 
   simulator:
-    # After the file, not beside it: GitHub often has only one Mac free, and the file is what people wait for.
-    needs: file
-    if: ${{ !cancelled() }}
     runs-on: macos-26
     timeout-minutes: 60
     steps:
@@ -97,8 +98,8 @@ jobs:
 
   # TEMPORARY, removed before the pull request: puts the pictures where the author of this branch can look at them.
   pictures:
-    if: ${{ !cancelled() && github.ref == 'refs/heads/claude/iphone' }}
-    needs: simulator
+    if: ${{ always() && needs.simulator.result == 'success' && needs.file.result == 'success' && github.ref == 'refs/heads/claude/iphone' }}
+    needs: [simulator, file]
     runs-on: ubuntu-latest
     permissions:
       contents: write
