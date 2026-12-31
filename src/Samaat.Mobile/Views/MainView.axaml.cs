@@ -127,7 +127,8 @@ public partial class MainView : UserControl
 
     private void OnSafeAreaChanged(object? sender, SafeAreaChangedArgs e) => ApplySafeArea(e.SafeAreaPadding);
 
-    private void ApplySafeArea(Thickness safe)
+    /// <summary>Done here, not by Avalonia (AutoSafeAreaPadding is off in the XAML), or the notch would be kept clear of twice.</summary>
+    internal void ApplySafeArea(Thickness safe)
     {
         Root.Margin = new Thickness(safe.Left, safe.Top, safe.Right, 0);
         DeviceStage.Margin = new Thickness(-safe.Left, -safe.Top, -safe.Right, 0); // the light runs under the status bar

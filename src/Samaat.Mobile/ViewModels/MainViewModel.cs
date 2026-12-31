@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Samaat.Core.Devices;
 using Samaat.Mobile.Diagnostics;
 using Samaat.Mobile.Runtime;
 
@@ -34,9 +35,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public MainViewModel(MobileRuntime runtime, Action<Action>? post = null)
     {
         _runtime = runtime;
+        Help = new(runtime.Platform.Words.Help);
         _post = post ?? (a => Dispatcher.UIThread.Post(a));
         Computer = new ComputerViewModel(runtime, _post, ShowMessage);
-        Settings = new SettingsViewModel(runtime.Settings, ThemePolicy.Apply, AccentPalette.Apply, runtime.Alerts, runtime.Platform.RequestNotificationPermissionAsync, _post);
+        Settings = new SettingsViewModel(runtime.Settings, ThemePolicy.Apply, AccentPalette.Apply, runtime.Alerts, runtime.Platform.RequestNotificationPermissionAsync, _post, runtime.Platform.Words);
         _runtime.Registry.DevicesChanged += (_, _) => _post(SyncDevices);
         _runtime.Audio.Changed += (_, _) => _post(RefreshBanner);
         Settings.PropertyChanged += (_, e) =>
@@ -88,7 +90,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     public bool ShowLooking => IsLooking && IsEarbuds && SelectedDevice is null && !HasDevices && !HasBanner && !IsHelpOpen;
 
-    public string EmptyText => "No earbuds paired yet";
+    public string EmptyText => _runtime.Platform.Words.NoEarbuds;
+
+    public IReadOnlyList<GuideStep> EmptySteps => _runtime.Platform.Words.EarbudSteps;
+
+    public string OpenSettingsText => _runtime.Platform.Words.OpenSettings;
 
     /// <summary>Nothing to list because Bluetooth is off or not allowed: the page itself says so, instead of a strip over nothing.</summary>
     public bool ShowBlocked => IsEarbuds && SelectedDevice is null && !HasDevices && HasBanner && !IsHelpOpen;
@@ -289,7 +295,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         else if (!_runtime.Audio.IsBluetoothOn)
         {
             BannerText = "Bluetooth is off";
-            BannerAction = "Turn on";
+            BannerAction = _runtime.Platform.Words.TurnOnBluetooth;
         }
         else
         {
@@ -302,6 +308,21 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         var current = _runtime.Registry.Devices;
         foreach (var stale in Devices.Where(vm => !current.Contains(vm.Device)).ToList())
         {
+            // The same earbuds, opened again (their driver answered, or they came back): keep their row and the open page.
+            if (current.FirstOrDefault(d => d.Identity.Id == stale.Device.Identity.Id) is { } again && Devices.All(vm => vm.Device != again))
+            {
+                var fresh = NewItem(again);
+                var open = ReferenceEquals(SelectedDevice, stale);
+                Devices[Devices.IndexOf(stale)] = fresh;
+                if (open)
+                {
+                    SelectedDevice = fresh;
+                }
+
+                stale.Dispose();
+                continue;
+            }
+
             if (ReferenceEquals(SelectedDevice, stale))
             {
                 SelectedDevice = null;
@@ -313,7 +334,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         foreach (var device in current.Where(d => Devices.All(vm => vm.Device != d)))
         {
-            Devices.Add(new DeviceItemViewModel(device, _runtime, _post, ShowMessage, () => GoAcross(MobileTab.Computer), () => OpenDiagnostics(device)));
+            Devices.Add(NewItem(device));
         }
 
         OnPropertyChanged(nameof(HasDevices));
@@ -323,6 +344,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(ShowBlocked));
         OnPropertyChanged(nameof(ShowBanner));
     }
+
+    private DeviceItemViewModel NewItem(IEarbudDevice device) =>
+        new(device, _runtime, _post, ShowMessage, () => GoAcross(MobileTab.Computer), () => OpenDiagnostics(device));
 
     public void Dispose()
     {

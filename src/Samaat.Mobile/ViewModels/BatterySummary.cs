@@ -26,8 +26,9 @@ public sealed record BatterySummary(
 
     /// <param name="state">The device's battery state, or null when it has no battery feature at all.</param>
     /// <param name="policy">The thresholds and whether a low case raises the alert (the settings' battery-alert choices).</param>
+    /// <param name="noBattery">This phone's sentence for a device with no battery feature.</param>
     /// <param name="isConnected">Whether the earbuds are connected to this phone (a disconnected device can't report).</param>
-    public static BatterySummary From(BatteryState? state, bool isConnected, BatteryAlertPolicy policy)
+    public static BatterySummary From(BatteryState? state, bool isConnected, BatteryAlertPolicy policy, string? noBattery = null)
     {
         var current = state ?? BatteryState.Empty;
         var cells = Order.Select(current.Get).OfType<BatteryReading>().Select(r => new BatteryCellViewModel(r, policy, isConnected)).ToList();
@@ -48,18 +49,18 @@ public sealed record BatterySummary(
             IsLow: urgent is { IsCritical: false },
             IsCritical: urgent?.IsCritical == true,
             AlertText: urgent is null ? null : $"{urgent.Label} {(urgent.IsCritical ? "critically low" : "low")} · {urgent.Value}%",
-            Caption: CaptionFor(state is not null, cells, isConnected));
+            Caption: CaptionFor(state is not null, cells, isConnected, noBattery));
     }
 
     /// <summary>
     /// What the panel can and can't show, naming every piece without a level (the desktop's caption rule):
     /// "No level from the right bud yet, and the case isn't reported by this device".
     /// </summary>
-    private static string CaptionFor(bool hasBattery, IReadOnlyList<BatteryCellViewModel> cells, bool isConnected)
+    private static string CaptionFor(bool hasBattery, IReadOnlyList<BatteryCellViewModel> cells, bool isConnected, string? noBattery)
     {
         if (!hasBattery)
         {
-            return "This device reports no battery level";
+            return noBattery ?? "This device reports no battery level";
         }
 
         var pieces = cells.Where(c => c.Component is BatteryComponent.Left or BatteryComponent.Right or BatteryComponent.Case).ToList();

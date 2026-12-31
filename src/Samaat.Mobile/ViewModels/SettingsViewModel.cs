@@ -23,8 +23,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <param name="alerts">The runtime's battery-alert choices; without one the view model keeps its own.</param>
     /// <param name="requestNotifications">Asks the phone to allow notifications; without one they are always allowed.</param>
     /// <param name="post">Runs something on the UI thread (the answer to a permission request arrives elsewhere).</param>
+    /// <param name="words">This phone's own sentences.</param>
     public SettingsViewModel(SettingsStore? store, Action<ThemeChoice> apply, Action<AccentChoice>? applyAccent = null,
-        BatteryAlertSettings? alerts = null, Func<Task<NotificationPermission>>? requestNotifications = null, Action<Action>? post = null)
+        BatteryAlertSettings? alerts = null, Func<Task<NotificationPermission>>? requestNotifications = null, Action<Action>? post = null, PhoneWording? words = null)
     {
         _store = store;
         _apply = apply;
@@ -32,6 +33,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         _alerts = alerts ?? new BatteryAlertSettings(store);
         _requestNotifications = requestNotifications ?? (() => Task.FromResult(NotificationPermission.Granted));
         _post = post ?? (a => a());
+        NotificationsDeniedText = (words ?? PhoneWording.Android).NotificationsOff;
         Theme = ThemePolicy.Stored(store);
         Accent = store?.Load().Accent ?? new AppSettings().Accent;
         CriticalChoices = CriticalRange();
@@ -187,10 +189,10 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
     }
 
-    /// <summary>The switch is on but Android won't show Samaat's notifications.</summary>
+    /// <summary>The switch is on but the phone won't show Samaat's notifications.</summary>
     public bool NotificationsDenied => _alerts.SystemNotifications && _alerts.Permission == NotificationPermission.Denied;
 
-    public string NotificationsDeniedText => "Notifications are off for Samaat in Android settings";
+    public string NotificationsDeniedText { get; }
 
     /// <summary>Asks again only when it is on and the phone hasn't answered yet (it had no screen to ask from).</summary>
     public void CheckNotificationPermission()

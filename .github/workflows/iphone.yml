@@ -1,0 +1,97 @@
+name: iPhone
+
+# The iPhone app needs a Mac to build, so it has its own workflow and runs only when something in the app changed.
+on:
+  push:
+    branches: [main]
+    paths: &app
+      - 'src/Samaat.iOS/**'
+      - 'src/Samaat.Platform.Apple/**'
+      - 'src/Samaat.Mobile/**'
+      - 'external/samaat.io'
+      - 'Directory.*.props'
+      - '.github/workflows/iphone.yml'
+      - '.github/iphone-simulator.sh'
+  pull_request:
+    paths: *app
+  # "Run workflow" on the Actions tab, e.g. to build a fresh file to install.
+  workflow_dispatch:
+
+# The build only reads the repository; nothing here needs to write to it.
+permissions:
+  contents: read
+
+concurrency:
+  group: iphone-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # These three belong together: each .NET iOS workload accepts one Xcode.
+  XCODE: /Applications/Xcode_26.6.app
+  SDK: 10.0.303
+  WORKLOADS: 10.0.302.1
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+
+jobs:
+  file:
+    # An Intel Mac: GitHub's newer ones are often all taken, and this job doesn't need one.
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.SDK }}
+      - name: Choose Xcode and .NET, and install the iPhone workload
+        run: |
+          sudo xcode-select -s "$XCODE"
+          # This job's copy only: global.json otherwise takes the newest SDK on the machine, which wants another Xcode.
+          printf '{ "sdk": { "version": "%s", "rollForward": "disable" } }' "$SDK" > global.json
+          dotnet workload install ios --version "$WORKLOADS"
+
+      - name: Build for a real iPhone, unsigned
+        # Whoever installs it signs it with their own Apple account (docs/IPHONE.md), so no key is kept here.
+        run: |
+          dotnet build src/Samaat.iOS/Samaat.iOS.csproj -c Release -r ios-arm64 -p:EnableCodeSigning=false
+          app=src/Samaat.iOS/bin/Release/net10.0-ios/ios-arm64/Samaat.iOS.app
+          test -f "$app/devices/audionic/paradox-e.json"
+          test -f "$app/Assets.car"
+          mkdir -p artifacts/ipa/Payload
+          cp -R "$app" artifacts/ipa/Payload/
+          cd artifacts/ipa
+          zip -qry samaat-iphone-unsigned.ipa Payload
+          ls -l samaat-iphone-unsigned.ipa
+          plutil -p "Payload/Samaat.iOS.app/Info.plist"
+          ls "Payload/Samaat.iOS.app" "Payload/Samaat.iOS.app/Frameworks"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: samaat-iphone
+          path: artifacts/ipa/samaat-iphone-unsigned.ipa
+          if-no-files-found: error
+
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: Choose Xcode and .NET, and install the iPhone workload
+        run: |
+          sudo xcode-select -s "$XCODE"
+          # This job's copy only: global.json otherwise takes the newest SDK on the machine, which wants another Xcode.
+          printf '{ "sdk": { "version": "%s", "rollForward": "disable" } }' "$SDK" > global.json
+          dotnet workload install ios --version "$WORKLOADS"
+
+      - name: Build for the simulator
+        # Release, and with unused .NET code removed as in the app people install, so what that breaks shows up here.
+        run: dotnet build src/Samaat.iOS/Samaat.iOS.csproj -c Release -r iossimulator-arm64 -p:SamaatSelfCheck=true -p:MtouchLink=SdkOnly
+      - name: Run it on a simulated iPhone, check it and photograph its pages
+        run: bash .github/iphone-simulator.sh src/Samaat.iOS/bin/Release/net10.0-ios/iossimulator-arm64/Samaat.iOS.app artifacts/screenshots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone-screenshots
+          path: artifacts/screenshots

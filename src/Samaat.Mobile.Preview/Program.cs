@@ -20,7 +20,8 @@ internal static class Program
     public static void Main(string[] args)
     {
         var scenario = ScenarioFrom(args);
-        MobileApp.RuntimeFactory = () => CreateRuntime(scenario);
+        var words = args.Contains("--iphone", StringComparer.OrdinalIgnoreCase) ? PhoneWording.IPhone : PhoneWording.Android;
+        MobileApp.RuntimeFactory = () => CreateRuntime(scenario, words);
         AppBuilder.Configure<MobileApp>()
             .UsePlatformDetect()
             .WithInterFont()
@@ -40,7 +41,7 @@ internal static class Program
             _ => SimulatorScenario.Demo,
         };
 
-    private static MobileRuntime CreateRuntime(SimulatorScenario scenario)
+    private static MobileRuntime CreateRuntime(SimulatorScenario scenario, PhoneWording words)
     {
         var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Samaat", "phone-preview");
         var source = new SimulatorDeviceSource(TimeSpan.FromSeconds(2), scenario: scenario);
@@ -55,7 +56,7 @@ internal static class Program
             new PeerStore(Path.Combine(folder, "computers.json")),
             $"Phone preview ({Environment.MachineName})",
             new UdpBeaconListener(),
-            new NoMobilePlatform(),
+            new NoMobilePlatform { Words = words },
             profiles: DeviceProfileDb.Load(Path.Combine(AppContext.BaseDirectory, "devices")),
             settings: new Samaat.Core.Settings.SettingsStore(Path.Combine(folder, "settings.json")));
     }

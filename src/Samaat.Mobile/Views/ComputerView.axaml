@@ -35,7 +35,7 @@
           <TextBlock Text="{Binding LinkError}" TextWrapping="Wrap" />
         </Border>
         <TextBlock Classes="meta" TextWrapping="Wrap"
-                   Text="Open an earbuds page to move them between this phone and the computer. Either side can start the move." />
+                   Text="{Binding MovingText}" />
         <Button Classes="subtle" HorizontalAlignment="Left" Content="Forget this computer" Command="{Binding AskForgetCommand}"
                 IsVisible="{Binding !IsConfirmingForget}" ui:FocusOn.Shown="True" />
         <!-- Forgetting can't be undone from here, so it asks first -->
@@ -133,14 +133,14 @@
         <StackPanel Spacing="20" Margin="20,24,20,20">
           <StackPanel Spacing="4">
             <TextBlock Text="Pair with a computer" Classes="title" TextAlignment="Center" TextWrapping="Wrap" />
-            <TextBlock Text="Move your earbuds between the two in one tap" Classes="meta" TextAlignment="Center" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding MovingIsForText}" Classes="meta" TextAlignment="Center" TextWrapping="Wrap" />
           </StackPanel>
               <StackPanel Spacing="16">
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
                   <Border Classes="stepNumber"><TextBlock Text="1" /></Border>
                   <StackPanel Grid.Column="1" VerticalAlignment="Center">
                     <TextBlock Text="Open Samaat on the computer" FontWeight="SemiBold" TextWrapping="Wrap" />
-                    <TextBlock Text="Both on the same Wi-Fi, or paired in Bluetooth settings" Classes="meta" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding NearText}" Classes="meta" TextWrapping="Wrap" />
                   </StackPanel>
                 </Grid>
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">

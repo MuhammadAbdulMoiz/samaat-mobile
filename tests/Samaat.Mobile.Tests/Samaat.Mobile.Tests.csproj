@@ -7,6 +7,7 @@
     <PackageReference Include="Avalonia.Headless.XUnit" />
     <PackageReference Include="Avalonia.Skia" />
     <PackageReference Include="Avalonia.Fonts.Inter" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio" />
@@ -16,9 +17,14 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Samaat.Mobile\Samaat.Mobile.csproj" />
+    <ProjectReference Include="..\..\src\Samaat.Platform.Apple\Samaat.Platform.Apple.csproj" />
+    <!-- The shipped drivers, to run them over the iPhone's Bluetooth layer. -->
+    <ProjectReference Include="$(SamaatShared)src\Samaat.Drivers\Samaat.Drivers.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- Pure C# in the Android platform project (no Android types), compiled here so it can be unit-tested. -->
     <Compile Include="..\..\src\Samaat.Platform.Android\FallbackBatteryFeature.cs" Link="Linked\FallbackBatteryFeature.cs" />
+    <!-- The desktop's fake ParadoX-E: it answers with the bytes captured from the real earbuds. -->
+    <Compile Include="$(SamaatShared)tests\Samaat.Protocols.Tests\JieliFakes.cs" Link="Linked\JieliFakes.cs" />
   </ItemGroup>
 </Project>

@@ -24,7 +24,7 @@ public sealed partial class DeviceItemViewModel
     public bool IsNoiseSelector => NoiseLayout == NoiseControlLayout.Selector;
 
     public string NoiseUnavailableText => _noise is null
-        ? "Samaat can't control noise cancelling on this device yet. That needs support for this model's own protocol."
+        ? _runtime.Platform.Words.NoNoiseControl
         : "This model doesn't have noise control.";
 
     /// <summary>Connected, and the device lets Samaat change its noise control (not read-only).</summary>

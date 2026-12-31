@@ -4,6 +4,7 @@
     <Project Path="src/Samaat.Android/Samaat.Android.csproj" />
     <Project Path="src/Samaat.Platform.Android/Samaat.Platform.Android.csproj" />
     <Project Path="src/Samaat.Mobile/Samaat.Mobile.csproj" />
+    <Project Path="src/Samaat.Platform.Apple/Samaat.Platform.Apple.csproj" />
     <Project Path="src/Samaat.Mobile.Preview/Samaat.Mobile.Preview.csproj" />
   </Folder>
   <Folder Name="/tests/">
@@ -20,12 +21,12 @@
     <Project Path="external/samaat.io/src/Samaat.Protocols.Nothing/Samaat.Protocols.Nothing.csproj" />
     <Project Path="external/samaat.io/src/Samaat.Protocols.FastPair/Samaat.Protocols.FastPair.csproj" />
     <Project Path="external/samaat.io/src/Samaat.Protocols.Bose/Samaat.Protocols.Bose.csproj" />
-    <Project Path="external/samaat.io/src/Samaat.Protocols.Samsung/Samaat.Protocols.Samsung.csproj" />
-    <Project Path="external/samaat.io/src/Samaat.Protocols.Soundcore/Samaat.Protocols.Soundcore.csproj" />
-    <Project Path="external/samaat.io/src/Samaat.Protocols.Sony/Samaat.Protocols.Sony.csproj" />
     <Project Path="external/samaat.io/src/Samaat.Protocols.Oppo/Samaat.Protocols.Oppo.csproj" />
     <Project Path="external/samaat.io/src/Samaat.Protocols.Huawei/Samaat.Protocols.Huawei.csproj" />
     <Project Path="external/samaat.io/src/Samaat.Protocols.Serial/Samaat.Protocols.Serial.csproj" />
+    <Project Path="external/samaat.io/src/Samaat.Protocols.Samsung/Samaat.Protocols.Samsung.csproj" />
+    <Project Path="external/samaat.io/src/Samaat.Protocols.Soundcore/Samaat.Protocols.Soundcore.csproj" />
+    <Project Path="external/samaat.io/src/Samaat.Protocols.Sony/Samaat.Protocols.Sony.csproj" />
     <Project Path="external/samaat.io/src/Samaat.Drivers/Samaat.Drivers.csproj" />
   </Folder>
 </Solution>

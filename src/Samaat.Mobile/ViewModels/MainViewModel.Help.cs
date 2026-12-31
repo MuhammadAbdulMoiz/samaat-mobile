@@ -7,7 +7,7 @@ namespace Samaat.Mobile.ViewModels;
 // Help, one tap away from every tab. Back returns to the tab it was opened from.
 public sealed partial class MainViewModel
 {
-    public HelpViewModel Help { get; } = new(HelpFor.Phone);
+    public HelpViewModel Help { get; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowHelp), nameof(CanOpenHelp), nameof(ShowDeviceList), nameof(ShowEmpty), nameof(ShowLooking), nameof(ShowBlocked), nameof(ShowBanner),

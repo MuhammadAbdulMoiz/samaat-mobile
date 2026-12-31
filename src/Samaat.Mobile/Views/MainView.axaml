@@ -1,10 +1,12 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Samaat.Mobile.ViewModels"
+             xmlns:rt="using:Samaat.Mobile.Runtime"
              xmlns:views="using:Samaat.Mobile.Views"
              xmlns:uilogo="using:Samaat.UI"
              xmlns:ui="using:Samaat.UI.Controls"
              x:Class="Samaat.Mobile.Views.MainView"
+             TopLevel.AutoSafeAreaPadding="False"
              x:DataType="vm:MainViewModel"
              Classes="shell"
              Classes.reduce-motion="{Binding ReduceMotion}"
@@ -210,30 +212,23 @@
               </Panel>
               <StackPanel Spacing="20" Margin="20,24,20,20">
                 <TextBlock Text="{Binding EmptyText}" Classes="title" TextWrapping="Wrap" TextAlignment="Center" />
-              <StackPanel Spacing="16">
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                  <Border Classes="stepNumber"><TextBlock Text="1" /></Border>
-                  <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                    <TextBlock Text="Open the earbuds' case next to this phone" FontWeight="SemiBold" TextWrapping="Wrap" />
-                    <TextBlock Text="Most need their button held until a light blinks" Classes="meta" TextWrapping="Wrap" />
-                  </StackPanel>
-                </Grid>
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                  <Border Classes="stepNumber"><TextBlock Text="2" /></Border>
-                  <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                    <TextBlock Text="Pair them in Bluetooth settings" FontWeight="SemiBold" TextWrapping="Wrap" />
-                    <TextBlock Text="Tap Pair new device and pick them" Classes="meta" TextWrapping="Wrap" />
-                  </StackPanel>
-                </Grid>
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                  <Border Classes="stepNumber"><TextBlock Text="3" /></Border>
-                  <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                    <TextBlock Text="Come back to Samaat" FontWeight="SemiBold" TextWrapping="Wrap" />
-                    <TextBlock Text="They show up here with their battery and controls" Classes="meta" TextWrapping="Wrap" />
-                  </StackPanel>
-                </Grid>
-              </StackPanel>
-                <Button Classes="primary" HorizontalAlignment="Stretch" Content="Bluetooth settings" Command="{Binding OpenBluetoothSettingsCommand}" />
+                <ItemsControl ItemsSource="{Binding EmptySteps}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><StackPanel Spacing="16" /></ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="rt:GuideStep">
+                      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                        <Border Classes="stepNumber"><TextBlock Text="{Binding Number}" /></Border>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                          <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                          <TextBlock Text="{Binding Detail}" Classes="meta" TextWrapping="Wrap" />
+                        </StackPanel>
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button Classes="primary" HorizontalAlignment="Stretch" Content="{Binding OpenSettingsText}" Command="{Binding OpenBluetoothSettingsCommand}" />
               </StackPanel>
             </StackPanel>
           </Border>

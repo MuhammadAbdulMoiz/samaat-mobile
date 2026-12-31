@@ -70,6 +70,14 @@ public sealed partial class ComputerViewModel : ObservableObject, IDisposable
     /// <summary>Until one announces that it's ready. A computer from the Bluetooth list may not be, so the search goes on beside it.</summary>
     public bool ShowSearching => !Nearby.Any(n => n.Computer.WiFi is not null);
 
+    /// <summary>What the two need to find each other.</summary>
+    public string NearText => _runtime.Platform.Words.ComputerNear;
+
+    /// <summary>What to know before moving earbuds from this phone.</summary>
+    public string MovingText => _runtime.Platform.Words.Moving;
+
+    public string MovingIsForText => _runtime.Platform.Words.MovingIsFor;
+
     /// <summary>Shown while a code is on screen.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowPairing), nameof(ShowNearby), nameof(ShowCode))]
@@ -129,6 +137,8 @@ public sealed partial class ComputerViewModel : ObservableObject, IDisposable
             IsDialing = false;
         }
 
+        // By now the computer has said its name; until then the iPhone only knows an address.
+        computer = string.IsNullOrWhiteSpace(session.PeerName) ? computer : computer with { Name = session.PeerName };
         _session = session;
         _pairingWith = computer;
         PairingTitle = $"Pairing with {computer.Name}";
@@ -262,7 +272,7 @@ public sealed partial class ComputerViewModel : ObservableObject, IDisposable
             Nearby.Clear();
             foreach (var computerNearby in nearby)
             {
-                Nearby.Add(new NearbyComputerViewModel(computerNearby, BeginAsync));
+                Nearby.Add(new NearbyComputerViewModel(computerNearby, _runtime.Platform.Words.ComputerFound, BeginAsync));
             }
 
             OnPropertyChanged(nameof(HasNearby));
@@ -288,13 +298,13 @@ public sealed record ComputerEarbudsViewModel(string Name, bool IsConnected, str
 /// <summary>A computer to pair with: heard on the Wi-Fi, or in the phone's Bluetooth settings.</summary>
 public sealed record PairableComputer(string Name, NearbyComputer? WiFi, BluetoothPeer? Bluetooth);
 
-public sealed class NearbyComputerViewModel(PairableComputer computer, Func<PairableComputer, Task> pair)
+public sealed class NearbyComputerViewModel(PairableComputer computer, string wiFiDetail, Func<PairableComputer, Task> pair)
 {
     public PairableComputer Computer { get; } = computer;
 
     public string Name => Computer.Name;
 
-    public string Detail => Computer.WiFi is not null ? "Ready to pair" : "Over Bluetooth";
+    public string Detail => Computer.WiFi is not null ? wiFiDetail : "Over Bluetooth";
 
     public string PairAccessibleName => $"Pair with {Name}";
 

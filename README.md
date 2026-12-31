@@ -29,7 +29,7 @@
 - **Looks like the desktop app**: same design tokens, same logo, same artwork, with larger touch targets and type for a phone.
 - **Movement that explains**: pages open from the side they lie on, the earbuds travel between the computer and the phone during a move, and the rings around them follow the noise mode. **Reduce motion** in Settings turns it off; until you choose, Samaat follows the phone's "Remove animations".
 
-Android doesn't let apps connect a headset silently on most phones, so a move may ask you to tap your earbuds once in Android's audio output picker. There's no iPhone app: iOS doesn't let apps connect or disconnect Bluetooth headphones at all.
+Android doesn't let apps connect a headset silently on most phones, so a move may ask you to tap your earbuds once in Android's audio output picker. An [iPhone app](docs/IPHONE.md) is new: Apple lets it do less, so moving earbuds there always takes a tap, and battery and noise control work only with some models.
 
 ## Try it
 
@@ -77,6 +77,8 @@ src/
   Samaat.Mobile/             the phone UI (Avalonia), shared by the app, the preview and the tests
   Samaat.Mobile.Preview/     the phone app in a window on a computer, with simulated earbuds
   Samaat.Platform.Android/   Android Bluetooth audio, paired devices, RFCOMM and GATT
+  Samaat.Platform.Apple/     what the iPhone app does with earbuds and the network; no iOS types, so it's tested anywhere
+  Samaat.iOS/                the iPhone app: audio route, Core Bluetooth, scenes (needs a Mac to build)
   Samaat.Android/            the Android app: activity, foreground service, permissions
 tests/
   Samaat.Mobile.Tests/       the phone UI headless, against a real computer link; layering, design-system, contrast,
@@ -93,7 +95,8 @@ external/samaat.io/          the desktop repo (submodule): Core, phone link, des
 
 - `Samaat.Mobile` references only shared projects (Core, UI, Handoff, the simulator), never a vendor protocol, the driver list or a platform.
 - `Samaat.Platform.Android` implements Core, Transport and Handoff contracts and depends on no phone project.
-- `Samaat.Android` and the preview are the only composition roots; only `Samaat.Android` picks the drivers (`BuiltInDrivers`) and the Android platform.
+- `Samaat.Platform.Apple` does the same for the iPhone, behind small interfaces that `Samaat.iOS` fills in.
+- `Samaat.Android`, `Samaat.iOS` and the preview are the only composition roots; only `Samaat.Android` picks the drivers (`BuiltInDrivers`) and the Android platform.
 - Every project a solution builds is in it.
 
 **Design system**, checked by `DesignSystemTests` and `ContrastTests`: colours come from the shared `Tokens.axaml`, shape and type from the shared `Metrics.axaml`, and the few values a phone needs to differ (44 px touch targets, a type ramp one step up) from `src/Samaat.Mobile/Styles/Metrics.Mobile.axaml`. Markup holds no hex colours, literal font sizes, shadows, tokenised radii or literal touch targets; spacing sits on the 4 px grid; weights stop at 600.
