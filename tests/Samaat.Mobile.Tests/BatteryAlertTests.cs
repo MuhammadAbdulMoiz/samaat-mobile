@@ -391,16 +391,16 @@ public sealed class BatteryAlertTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void TheStoredAccent_IsAppliedWhenTheMainViewIsCreated()
+    public async Task TheStoredAccent_IsAppliedWhenTheMainViewIsCreated()
     {
         var store = new SettingsStore(_path);
         store.Save(new AppSettings { Accent = AccentChoice.Emerald });
-        var runtime = SimulatedMobile.Create(settings: store);
+        await using var runtime = SimulatedMobile.Create(settings: store);
         var factory = MobileApp.RuntimeFactory;
         MobileApp.RuntimeFactory = () => runtime;
         try
         {
-            MobileApp.CreateMainView();
+            using var shell = (MainViewModel)MobileApp.CreateMainView().DataContext!;
 
             Assert.Equal(Color.Parse("#3DDC97"), Brush(ThemeVariant.Dark, "Samaat.Accent"));
         }

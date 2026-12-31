@@ -79,16 +79,16 @@ public sealed class SettingsTests : IDisposable
     [InlineData(ThemeChoice.Light)]
     [InlineData(ThemeChoice.System)]
     [InlineData(ThemeChoice.Dark)]
-    public void TheStoredTheme_IsAppliedWhenTheMainViewIsCreated(ThemeChoice choice)
+    public async Task TheStoredTheme_IsAppliedWhenTheMainViewIsCreated(ThemeChoice choice)
     {
         var store = new SettingsStore(_path);
         store.Save(new AppSettings { Theme = choice });
-        var runtime = SimulatedMobile.Create(settings: store);
+        await using var runtime = SimulatedMobile.Create(settings: store);
         var factory = MobileApp.RuntimeFactory;
         MobileApp.RuntimeFactory = () => runtime;
         try
         {
-            MobileApp.CreateMainView();
+            using var shell = (MainViewModel)MobileApp.CreateMainView().DataContext!;
 
             Assert.Equal(ThemePolicy.VariantFor(choice), Application.Current!.RequestedThemeVariant);
         }
@@ -100,9 +100,10 @@ public sealed class SettingsTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void TheSettingsTab_IsTitledSettings()
+    public async Task TheSettingsTab_IsTitledSettings()
     {
-        using var viewModel = new MainViewModel(SimulatedMobile.Create());
+        await using var runtime = SimulatedMobile.Create();
+        using var viewModel = new MainViewModel(runtime);
 
         viewModel.ShowSettingsCommand.Execute(null);
 

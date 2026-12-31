@@ -10,7 +10,7 @@ namespace Samaat.Mobile.Tests.Apple;
 /// Drivers written for a serial port, run over Bluetooth Low Energy as an iPhone has to. The answers are the ones the
 /// drivers' own tests hold (other projects' captures); only the way they travel is new.
 /// </summary>
-public sealed class SerialOverBleTests : IAsyncDisposable
+public sealed class SerialOverBleTests : IAsyncLifetime
 {
     private static readonly Guid OppoService = Guid.Parse("0000079a-d102-11e1-9b23-00025b00a5a5");
     private static readonly Guid GaiaService = Guid.Parse("00001100-d102-11e1-9b23-00025b00a5a5");
@@ -28,7 +28,9 @@ public sealed class SerialOverBleTests : IAsyncDisposable
         _source = new AppleDeviceSource(_audio, _radio, BuiltInDrivers.CreateRegistry(Path.Combine(AppContext.BaseDirectory, "devices")));
     }
 
-    public async ValueTask DisposeAsync()
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    public async Task DisposeAsync()
     {
         await _source.DisposeAsync();
         _audio.Dispose();

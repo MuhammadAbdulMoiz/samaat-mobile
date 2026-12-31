@@ -18,7 +18,7 @@ namespace Samaat.Mobile.Tests;
 /// The phone's motion, after the desktop's review-animations fixes: the battery ring jumps when the device changes and
 /// glides only for the same device, and the phone's "remove animations" setting stops every movement.
 /// </summary>
-public sealed class MotionTests : IAsyncDisposable
+public sealed class MotionTests : IAsyncLifetime
 {
     private readonly MobileRuntime _runtime = SimulatedMobile.Create();
     private readonly MainViewModel _viewModel;
@@ -289,7 +289,9 @@ public sealed class MotionTests : IAsyncDisposable
         Assert.True(waves.Reach < 0.5);
     }
 
-    public async ValueTask DisposeAsync()
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    public async Task DisposeAsync()
     {
         _window.Close();
         _viewModel.Dispose();

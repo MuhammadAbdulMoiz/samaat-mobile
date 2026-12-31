@@ -28,7 +28,7 @@ namespace Samaat.Mobile.Tests;
 /// The phone app headless, against a real computer-side <see cref="PhoneLinkHost"/> over loopback. Both sides use the
 /// simulator, so the same earbuds (by address) exist on each, like a real pair of buds paired with both.
 /// </summary>
-public sealed class MobileTests : IAsyncDisposable
+public sealed class MobileTests : IAsyncLifetime
 {
     private const string BudsPro = "02:00:5E:10:00:01";
 
@@ -546,7 +546,9 @@ public sealed class MobileTests : IAsyncDisposable
         Capture("device-photo");
     }
 
-    public async ValueTask DisposeAsync()
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    public async Task DisposeAsync()
     {
         _window.Close();
         _viewModel.Dispose();

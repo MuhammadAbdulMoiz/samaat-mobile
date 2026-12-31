@@ -21,7 +21,7 @@ using Samaat.UI.Controls;
 namespace Samaat.Mobile.Tests;
 
 /// <summary>The second look on the phone: ringed earbuds, noise control on the list and in one row, calmer settings, helpful empty pages.</summary>
-public sealed class RoundTwoTests : IAsyncDisposable
+public sealed class RoundTwoTests : IAsyncLifetime
 {
     private readonly InMemoryBeaconBus _bus = new();
     private MobileRuntime _runtime = null!;
@@ -40,7 +40,9 @@ public sealed class RoundTwoTests : IAsyncDisposable
         Pump();
     }
 
-    public async ValueTask DisposeAsync()
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    public async Task DisposeAsync()
     {
         _window?.Close();
         _vm?.Dispose();
