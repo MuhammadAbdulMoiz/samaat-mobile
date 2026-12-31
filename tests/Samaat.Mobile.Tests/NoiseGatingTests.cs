@@ -121,7 +121,7 @@ public sealed class NoiseGatingTests
 
         await item.NoiseModes.First(m => m.Label == "Transparency").SelectCommand.ExecuteAsync(null);
 
-        Assert.Equal("no", item.ErrorText);
+        Assert.Equal("Couldn't switch to transparency. no", item.NoiseError);
     }
 
     [Theory]
@@ -139,19 +139,19 @@ public sealed class NoiseGatingTests
     }
 
     [Fact]
-    public async Task ASlowSwitch_SaysItIsApplying_AndGetsTheTimeTheEarbudsNeed()
+    public async Task ASlowSwitch_SaysWhereItIsGoing_AndGetsTheTimeTheEarbudsNeed()
     {
         var (item, noise, _) = Make(Selector);
         noise!.CommandTimeout = TimeSpan.FromMinutes(1);
         noise.Slow = new TaskCompletionSource();
 
         var change = item.NoiseModes.First(m => m.Label == "Transparency").SelectCommand.ExecuteAsync(null);
-        Assert.Equal("Applying…", item.NoiseStatusText);
+        Assert.Equal("Switching to transparency…", item.NoiseStatusText);
         noise.Slow.SetResult();
         await change;
 
         Assert.Equal("Transparency is on", item.NoiseStatusText);
-        Assert.Null(item.ErrorText);
+        Assert.Null(item.NoiseError);
     }
 
     [Fact]
@@ -163,7 +163,7 @@ public sealed class NoiseGatingTests
 
         await item.NoiseModes.First(m => m.Label == "Transparency").SelectCommand.ExecuteAsync(null);
 
-        Assert.NotNull(item.ErrorText);
+        Assert.NotNull(item.NoiseError);
         Assert.Equal("Noise control is off", item.NoiseStatusText);
     }
 
@@ -180,7 +180,7 @@ public sealed class NoiseGatingTests
         noise.Result = CommandResult.Rejected("no");
         item.AncLevel = 4;
         await item.PendingLevel;
-        Assert.Equal("no", item.ErrorText);
+        Assert.Equal("no", item.NoiseError);
     }
 
     [Fact]
@@ -236,6 +236,80 @@ public sealed class NoiseGatingTests
         battery.Answer = true;
         await item.RefreshBatteryCommand.ExecuteAsync(null);
         Assert.Single(messages);
+    }
+
+    [Fact]
+    public async Task AChoice_ShowsAtOnce_ButOnlyCountsOnceTheEarbudsSaySo()
+    {
+        var (item, noise, _) = Make(Selector);
+        noise!.Slow = new TaskCompletionSource();
+        var key = item.NoiseModes.First(m => m.Label == "Transparency");
+
+        var change = key.SelectCommand.ExecuteAsync(null);
+
+        Assert.True(key.IsSelected);
+        Assert.Equal(NoiseMode.Transparency, item.NoiseChoice);
+        Assert.False(item.IsNoiseSure);
+        Assert.Equal("Switching to transparency…", item.NoiseCaption);
+        noise.Slow.SetResult();
+        await change;
+        Assert.True(item.IsNoiseSure);
+        Assert.Equal("Lets the room in", item.NoiseCaption);
+    }
+
+    [Fact]
+    public async Task TwoChoicesInARow_EndAtTheSecond()
+    {
+        var (item, noise, _) = Make(Selector);
+        var first = noise!.Slow = new TaskCompletionSource();
+        var one = item.NoiseModes.First(m => m.Label == "Transparency").SelectCommand.ExecuteAsync(null);
+        var second = noise.Slow = new TaskCompletionSource();
+        var two = item.NoiseModes.First(m => m.Label == "Noise cancelling").SelectCommand.ExecuteAsync(null);
+
+        first.SetResult();
+        await one;
+        Assert.Equal(NoiseMode.NoiseCancelling, item.NoiseChoice); // the first answer doesn't pull the light back
+        Assert.True(item.IsNoiseSwitching);
+        second.SetResult();
+        await two;
+
+        Assert.Equal(NoiseMode.NoiseCancelling, item.NoiseChoice);
+        Assert.True(item.IsNoiseSure);
+    }
+
+    [Fact]
+    public async Task AModeThatDidntComeOn_GoesBack_AndCanBeSentAgain()
+    {
+        var (item, noise, _) = Make(Selector);
+        noise!.Result = CommandResult.Rejected("no");
+        await item.NoiseModes.First(m => m.Label == "Noise cancelling").SelectCommand.ExecuteAsync(null);
+        Assert.Equal(NoiseMode.Off, item.NoiseChoice);
+        Assert.True(item.CanTryNoiseAgain);
+
+        noise.Result = CommandResult.Confirmed;
+        await item.TryNoiseAgainCommand.ExecuteAsync(null);
+
+        Assert.Equal(NoiseMode.NoiseCancelling, item.NoiseChoice);
+        Assert.Null(item.NoiseError);
+        Assert.False(item.CanTryNoiseAgain);
+    }
+
+    [Fact]
+    public async Task AFailure_IsForgotten_WhenTheEarbudsGoOrChangeTheirMode()
+    {
+        var (item, noise, device) = Make(Selector);
+        noise!.Result = CommandResult.Rejected("no");
+        await item.NoiseModes.First(m => m.Label == "Noise cancelling").SelectCommand.ExecuteAsync(null);
+        noise.Publish(new NoiseControlState(NoiseMode.Transparency)); // pressed on the earbuds themselves
+        Assert.Null(item.NoiseError);
+
+        await item.NoiseModes.First(m => m.Label == "Noise cancelling").SelectCommand.ExecuteAsync(null);
+        Assert.NotNull(item.NoiseError);
+        device.SetConnected(false);
+
+        Assert.Null(item.NoiseError);
+        Assert.False(item.IsNoiseSure);
+        Assert.Equal("Connect your earbuds to change noise control", item.NoiseCaption);
     }
 
     [AvaloniaFact]

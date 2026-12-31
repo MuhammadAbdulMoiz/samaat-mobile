@@ -114,6 +114,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [NotifyPropertyChangedFor(nameof(ShowDeviceList), nameof(ShowDevice), nameof(ShowDiagnostics), nameof(ShowLooking), nameof(ShowEmpty), nameof(ShowBlocked), nameof(ShowBanner), nameof(Title), nameof(HasLongTitle), nameof(CanGoBack), nameof(CanOpenHelp), nameof(ShowBrand))]
     public partial DeviceItemViewModel? SelectedDevice { get; set; }
 
+    partial void OnSelectedDeviceChanged(DeviceItemViewModel? oldValue, DeviceItemViewModel? newValue)
+    {
+        oldValue?.LeavePage();
+        newValue?.OpenPage();
+    }
+
     public bool IsEarbuds => Tab == MobileTab.Earbuds;
 
     public bool IsComputer => Tab == MobileTab.Computer;
@@ -195,6 +201,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     private void GoAcross(MobileTab tab)
     {
+        SelectedDevice?.CloseLinkSheet();
         LastMove = PageMove.Across;
         IsHelpOpen = false;
         Tab = tab;
@@ -211,6 +218,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>Back from a device page. Returns false when there is nowhere to go back to (Android then leaves the app).</summary>
     public bool GoBack()
     {
+        if (SelectedDevice is { IsLinkSheetOpen: true } device && ShowDevice)
+        {
+            device.CloseLinkSheet();
+            return true;
+        }
+
         LastMove = CanGoBack ? PageMove.Back : PageMove.Across;
         if (IsHelpOpen)
         {

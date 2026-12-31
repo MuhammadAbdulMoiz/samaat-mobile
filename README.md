@@ -16,7 +16,7 @@
 
 <p align="center">
   <img src="docs/images/mobile-devices.png" width="24%" alt="Earbuds list with battery levels and a low-battery warning" />
-  <img src="docs/images/mobile-device-artwork.png" width="24%" alt="Device page with the earbuds' photos, each with its battery level" />
+  <img src="docs/images/mobile-device-artwork.png" width="24%" alt="Device page with the earbuds, each with its battery level" />
   <img src="docs/images/mobile-device.png" width="24%" alt="Device page with Bring to this phone" />
   <img src="docs/images/mobile-computer-code.png" width="24%" alt="Pairing with a computer by comparing a 6-digit code" />
 </p>
@@ -25,7 +25,8 @@
 
 - **Move your earbuds between the phone and your computer**, from either one, even earbuds that connect to one device at a time. The computer checks the phone, disconnects them there, and the phone connects them. If that doesn't happen, they go back where they were.
 - **Pair once by comparing a code.** The two apps talk over your Wi-Fi, or straight over Bluetooth when they share no network, with an encrypted link: no account, no server.
-- **Battery, noise control and EQ**, with the desktop's drivers from the same list (`Samaat.Drivers.BuiltInDrivers`): [250 models from 28 brands](https://github.com/MuhammadAbdulMoiz/samaat.io#supported-earbuds), nearly all of them not yet tried on real earbuds with Samaat. It also has the desktop's device photos.
+- **Battery, noise control and EQ**, with the desktop's drivers from the same list (`Samaat.Drivers.BuiltInDrivers`): [250 models from 28 brands](https://github.com/MuhammadAbdulMoiz/samaat.io#supported-earbuds), nearly all of them not yet tried on real earbuds with Samaat. It also has the desktop's drawn pictures of them.
+- **Earbuds that turn.** On their page, drag them to see every side. They are drawn live from small 3D shapes, not from photos. A bud that isn't in use waits in the case and comes out when it connects, with models that say where each bud is.
 - **Looks like the desktop app**: same design tokens, same logo, same artwork, with larger touch targets and type for a phone.
 - **Movement that explains**: pages open from the side they lie on, the earbuds travel between the computer and the phone during a move, and the rings around them follow the noise mode. **Reduce motion** in Settings turns it off; until you choose, Samaat follows the phone's "Remove animations".
 

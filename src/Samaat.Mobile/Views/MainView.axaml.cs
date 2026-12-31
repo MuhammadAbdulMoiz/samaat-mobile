@@ -2,6 +2,7 @@ using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Platform;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
@@ -16,6 +17,9 @@ public partial class MainView : UserControl
     // Matches Border.navBar in Mobile.axaml; the bottom grows by the gesture bar's height.
     private static readonly Thickness NavBarPadding = new(8, 4);
 
+    // Border.bottomSheet's, in the same way.
+    private static readonly Thickness SheetPadding = new(20, 20, 20, 24);
+
     private TopLevel? _topLevel;
     private IInsetsManager? _insets;
 
@@ -29,6 +33,31 @@ public partial class MainView : UserControl
         DeviceStage.Anchor = DevicePage.StandsHere;
         DataContextChanged += (_, _) => Attach();
         AddHandler(Button.ClickEvent, OnClick);
+        LinkSheetLayer.PropertyChanged += OnLinkSheet;
+    }
+
+    // The keyboard's and the screen reader's place goes into the sheet, and back to the key that opened it.
+    private void OnLinkSheet(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property != IsVisibleProperty)
+        {
+            return;
+        }
+
+        if (LinkSheetLayer.IsVisible)
+        {
+            Dispatcher.UIThread.Post(() => LinkSheetBox.GetVisualDescendants().OfType<Button>().LastOrDefault(b => b.IsEffectivelyVisible && b.IsEffectivelyEnabled)?.Focus(), DispatcherPriority.Input);
+        }
+        else
+        {
+            Dispatcher.UIThread.Post(() => DevicePage.LinkKey.Focus(), DispatcherPriority.Input);
+        }
+    }
+
+    private void OnBesideSheet(object? sender, PointerPressedEventArgs e)
+    {
+        _viewModel?.SelectedDevice?.CloseLinkSheet();
+        e.Handled = true;
     }
 
     // A tapped card grows into the page it opens. This runs before the button's command changes the page.
@@ -150,6 +179,7 @@ public partial class MainView : UserControl
     {
         Root.Margin = new Thickness(safe.Left, safe.Top, safe.Right, 0);
         DeviceStage.Margin = new Thickness(-safe.Left, -safe.Top, -safe.Right, 0); // the light runs under the status bar
+        LinkSheetBox.Padding = new Thickness(SheetPadding.Left + safe.Left, SheetPadding.Top, SheetPadding.Right + safe.Right, SheetPadding.Bottom + safe.Bottom);
         NavBar.Padding = new Thickness(NavBarPadding.Left, NavBarPadding.Top, NavBarPadding.Right, NavBarPadding.Bottom + safe.Bottom);
     }
 

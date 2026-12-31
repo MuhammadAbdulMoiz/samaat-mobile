@@ -1,0 +1,32 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Samaat.Mobile.ViewModels"
+             x:Class="Samaat.Mobile.Views.LinkSheet"
+             x:DataType="vm:DeviceItemViewModel">
+  <!-- What "Connected" on the page opens: this phone's link, what ending it means, and the button that does it. Where the
+       phone lets no app do that, it says so and shows the way instead (IMobilePlatform.CanDisconnect). -->
+  <StackPanel Spacing="16">
+    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+      <Border Classes="iconTile"><PathIcon Data="{StaticResource Icon.Phone}" /></Border>
+      <StackPanel Grid.Column="1" VerticalAlignment="Center">
+        <TextBlock Text="This phone" Classes="panelTitle" />
+        <TextBlock x:Name="LinkState" Text="{Binding LinkChipText}" Classes="meta" AutomationProperties.LiveSetting="Polite" />
+      </StackPanel>
+      <Button x:Name="CloseSheet" Grid.Column="2" Classes="icon" Command="{Binding CloseLinkSheetCommand}" VerticalAlignment="Top" AutomationProperties.Name="Close">
+        <PathIcon Data="{StaticResource Icon.Dismiss}" Width="14" Height="14" />
+      </Button>
+    </Grid>
+    <TextBlock Text="{Binding LinkSheetText}" Classes="muted" TextWrapping="Wrap" />
+    <ProgressBar Classes="busy" IsVisible="{Binding IsLinkBusy}" />
+    <Button x:Name="EndLink" Classes="subtle" HorizontalAlignment="Stretch" MinHeight="{StaticResource Samaat.Mobile.Size.OptionRow}" Command="{Binding DisconnectCommand}" IsVisible="{Binding HasDisconnect}"
+            IsEnabled="{Binding !IsLinkBusy}" AutomationProperties.Name="{Binding DisconnectText}">
+      <!-- Very large text gets a little smaller instead of cut -->
+      <Viewbox StretchDirection="DownOnly">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <PathIcon Data="{StaticResource Icon.Disconnect}" Width="18" Height="18" />
+          <TextBlock Text="{Binding DisconnectText}" VerticalAlignment="Center" />
+        </StackPanel>
+      </Viewbox>
+    </Button>
+  </StackPanel>
+</UserControl>

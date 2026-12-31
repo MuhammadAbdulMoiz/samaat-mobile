@@ -16,6 +16,9 @@ internal sealed class IosMobilePlatform(IosBleRadio radio) : IMobilePlatform
 
     public PhoneWording Words => PhoneWording.IPhone;
 
+    /// <summary>Apple lets no app end a headphone link; the person does it in Control Centre or Settings.</summary>
+    public bool CanDisconnect => false;
+
     public async Task<bool> RequestPermissionsAsync()
     {
         // iOS asks once, by itself, the first time Bluetooth is used. After a refusal only Settings can change it.

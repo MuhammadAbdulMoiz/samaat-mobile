@@ -54,9 +54,9 @@ public sealed partial class DeviceItemViewModel
 
     partial void OnIsAncOnChanged(bool value)
     {
-        if (!_applying && _noise is { } noise)
+        if (!_applying && _noise is not null)
         {
-            SetNoiseAsync(ct => noise.SetModeAsync(value ? NoiseMode.NoiseCancelling : NoiseMode.Off, ct)).Observe("switching noise cancelling");
+            SelectNoiseAsync(value ? NoiseMode.NoiseCancelling : NoiseMode.Off).Observe("switching noise cancelling");
         }
     }
 
@@ -98,13 +98,13 @@ public sealed partial class DeviceItemViewModel
 
     private async Task SendLevelAsync(LatestValueSender<int> sender, double value)
     {
-        ErrorText = null;
+        ForgetNoiseFailure();
         // Through CommandRunner, as on the desktop: a hung device times out and says so instead of waiting forever.
         var level = (int)Math.Round(value);
         var result = await CommandRunner.RunAsync(ct => sender.SubmitAsync(level), CommandRunner.DefaultTimeout, _runtime.Time);
         if (!result.Succeeded)
         {
-            ErrorText = result.UserMessage;
+            NoiseError = result.UserMessage;
             RefreshNoise();
         }
     }
@@ -112,17 +112,14 @@ public sealed partial class DeviceItemViewModel
     private void ApplyNoiseLevels(INoiseControlFeature noise)
     {
         var state = noise.Current;
-        var options = noise.Options;
         _applying = true;
         try
         {
-            IsAncOn = state.Mode == NoiseMode.NoiseCancelling;
+            IsAncOn = NoiseChoice == NoiseMode.NoiseCancelling;
             AncLevel = state.AncLevel ?? AncMin;
             AmbientLevel = state.AmbientLevel ?? AmbientMin;
             WindReduction = state.WindReduction == true;
             ConversationAwareness = state.ConversationAwareness == true;
-            ShowAncLevel = NoiseControlPresentation.ShowsAncLevel(options, state.Mode);
-            ShowAmbientLevel = NoiseControlPresentation.ShowsAmbientLevel(options, state.Mode);
         }
         finally
         {

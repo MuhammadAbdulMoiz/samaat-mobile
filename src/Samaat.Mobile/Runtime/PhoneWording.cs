@@ -12,6 +12,8 @@ namespace Samaat.Mobile.Runtime;
 /// <param name="TurnOnBluetooth">The button beside "Bluetooth is off".</param>
 /// <param name="NoBattery">The earbuds have no level Samaat can read.</param>
 /// <param name="NoNoiseControl">Samaat has no way to their noise control.</param>
+/// <param name="DisconnectYourself">In the sheet behind "Connected", where the phone lets no app end the link: who can, and where.</param>
+/// <param name="DisconnectThere">The button that opens that place, or null when an app can't open it.</param>
 /// <param name="NotificationsOff">Alerts are on in Samaat and off in the phone.</param>
 /// <param name="ComputerNear">What the phone and the computer need to find each other.</param>
 /// <param name="ComputerFound">Under a computer that can be paired with.</param>
@@ -20,7 +22,7 @@ namespace Samaat.Mobile.Runtime;
 /// <param name="Help">Whose answers the help page shows.</param>
 public sealed record PhoneWording(
     string NoEarbuds, IReadOnlyList<GuideStep> EarbudSteps, string OpenSettings, string TurnOnBluetooth, string NoBattery, string NoNoiseControl,
-    string NotificationsOff, string ComputerNear, string ComputerFound, string MovingIsFor, string Moving, HelpFor Help)
+    string DisconnectYourself, string? DisconnectThere, string NotificationsOff, string ComputerNear, string ComputerFound, string MovingIsFor, string Moving, HelpFor Help)
 {
     public static PhoneWording Android { get; } = new(
         NoEarbuds: "No earbuds paired yet",
@@ -34,6 +36,8 @@ public sealed record PhoneWording(
         TurnOnBluetooth: "Turn on",
         NoBattery: "This device reports no battery level",
         NoNoiseControl: "Samaat can't control noise cancelling on this device yet. That needs support for this model's own protocol.",
+        DisconnectYourself: "Android leaves this to you: choose your earbuds in Bluetooth settings, then Disconnect. They stay paired, so you can connect again any time.",
+        DisconnectThere: "Open Bluetooth settings",
         NotificationsOff: "Notifications are off for Samaat in Android settings",
         ComputerNear: "Both on the same Wi-Fi, or paired in Bluetooth settings",
         ComputerFound: "Ready to pair",
@@ -53,6 +57,8 @@ public sealed record PhoneWording(
         TurnOnBluetooth: "Open Settings",
         NoBattery: "Apple doesn't let apps read this level, and these earbuds don't send it to Samaat. The iPhone's Batteries widget may show it.",
         NoNoiseControl: "Samaat can't reach noise control on these earbuds from an iPhone. Apple lets apps use only Bluetooth Low Energy, and Samaat found no noise control it knows there.",
+        DisconnectYourself: "Apple leaves this to you: open Control Centre, touch and hold the Bluetooth button and tap your earbuds. They stay paired, so you can connect again any time.",
+        DisconnectThere: null,
         NotificationsOff: "Notifications are off for Samaat in the iPhone's settings",
         ComputerNear: "Both on the same Wi-Fi",
         ComputerFound: "Samaat is running there",

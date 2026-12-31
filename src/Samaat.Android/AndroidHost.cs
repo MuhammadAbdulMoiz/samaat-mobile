@@ -22,6 +22,7 @@ internal static class AndroidHost
     private static readonly Lock Gate = new();
     private static MobileRuntime? _runtime;
     private static AndroidPhoneAudio? _audio;
+    private static readonly HashSet<string> Unpacked = new(StringComparer.Ordinal);
 
     /// <summary>The activity while it's on screen; prompts and permission requests need it.</summary>
     public static Activity? Foreground { get; set; }
@@ -43,7 +44,7 @@ internal static class AndroidHost
             var prompt = new AndroidUserPrompt(app, () => Foreground, Resource.Drawable.icon);
             _audio = new AndroidPhoneAudio(app, prompt);
             // The same devices/ folder as the desktop: driver catalog, model profiles and pictures.
-            var (devices, pictures) = ExtractDevices(app);
+            var (devices, packed) = ExtractDevices(app);
             // Every shipped driver (Jieli, Fast Pair, Bose) from the one list the desktop app and CLI use too.
             var registry = BuiltInDrivers.CreateRegistry(devices);
             var store = new PeerStore(Path.Combine(app.FilesDir!.AbsolutePath, "computers.json"));
@@ -54,7 +55,7 @@ internal static class AndroidHost
                 PhoneName(app),
                 new AndroidBeaconListener(app),
                 new AndroidMobilePlatform(app, _audio),
-                profiles: DeviceProfileDb.Load(devices, pictures.Contains),
+                profiles: DeviceProfileDb.Load(devices, packed.Contains),
                 settings: new SettingsStore(Path.Combine(app.FilesDir!.AbsolutePath, "settings.json")),
                 notifier: new AndroidNotifier(app, Resource.Drawable.icon),
                 bluetooth: new AndroidBluetoothLink(app, _audio))
@@ -62,7 +63,7 @@ internal static class AndroidHost
                 // A bitmap reads back and forth in its file, which a packed one can't
                 OpenPicture = path =>
                 {
-                    if (!pictures.Contains(path))
+                    if (!packed.Contains(path))
                     {
                         return File.OpenRead(path); // the person's own picture
                     }
@@ -73,6 +74,28 @@ internal static class AndroidHost
                     copy.Position = 0;
                     return copy;
                 },
+                // The reader of a 3D shape wants a file. One is a few kilobytes, and written anew once per start: an update can change it.
+                UnpackShape = path =>
+                {
+                    if (!packed.Contains(path))
+                    {
+                        return false;
+                    }
+
+                    lock (Unpacked)
+                    {
+                        if (!Unpacked.Contains(path))
+                        {
+                            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                            using var asset = app.Assets!.Open("devices" + path[devices.Length..]);
+                            using var file = File.Create(path);
+                            asset.CopyTo(file);
+                            Unpacked.Add(path); // last: one that failed halfway is written again
+                        }
+                    }
+
+                    return true;
+                },
             };
             return _runtime;
         }
@@ -80,22 +103,22 @@ internal static class AndroidHost
 
     /// <summary>
     /// Copies the JSON of the devices/ assets into app storage, so the desktop's file-based loaders work unchanged. It's
-    /// rewritten on every start: it's small, and an update brings new models. The pictures are over two thousand files, so
-    /// they stay packed and are read from there when one is shown; <c>Pictures</c> holds the paths they would have.
+    /// rewritten on every start: it's small, and an update brings new models. The pictures and 3D shapes are over two thousand
+    /// files, so they stay packed and are read from there when one is shown; <c>Packed</c> holds the paths they would have.
     /// </summary>
-    private static (string Root, HashSet<string> Pictures) ExtractDevices(Context context)
+    private static (string Root, HashSet<string> Packed) ExtractDevices(Context context)
     {
         var root = Path.Combine(context.FilesDir!.AbsolutePath, "devices");
-        var pictures = new HashSet<string>(StringComparer.Ordinal);
+        var packed = new HashSet<string>(StringComparer.Ordinal);
         void Copy(string assetPath, string target)
         {
             foreach (var name in context.Assets?.List(assetPath) ?? [])
             {
                 var child = $"{assetPath}/{name}";
                 var destination = Path.Combine(target, name);
-                if (name.EndsWith(".png", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".webp", StringComparison.OrdinalIgnoreCase))
+                if (name.EndsWith(".webp", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".shape", StringComparison.OrdinalIgnoreCase))
                 {
-                    pictures.Add(destination);
+                    packed.Add(destination);
                     if (File.Exists(destination))
                     {
                         File.Delete(destination); // earlier versions copied them out
@@ -125,7 +148,7 @@ internal static class AndroidHost
             MobileLog.Error("Extracting the devices/ assets", ex);
         }
 
-        return (root, pictures);
+        return (root, packed);
     }
 
     /// <summary>The name the user gave the phone, as the computer will show it.</summary>
@@ -237,6 +260,8 @@ internal sealed class AndroidMobilePlatform(Context context, AndroidPhoneAudio a
             return NotificationPermission.Denied;
         }
     }
+
+    public bool CanDisconnect => audio.CanDisconnect;
 
     // "Remove animations" (accessibility) sets the animator duration scale to 0.
     public bool PrefersReducedMotion =>

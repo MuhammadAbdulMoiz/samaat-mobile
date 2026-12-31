@@ -3,6 +3,7 @@
              xmlns:vm="using:Samaat.Mobile.ViewModels"
              xmlns:rt="using:Samaat.Mobile.Runtime"
              xmlns:views="using:Samaat.Mobile.Views"
+             xmlns:c="using:Samaat.Mobile.Controls"
              xmlns:uilogo="using:Samaat.UI"
              xmlns:ui="using:Samaat.UI.Controls"
              x:Class="Samaat.Mobile.Views.MainView"
@@ -13,6 +14,8 @@
              Classes.motion="{Binding !ReduceMotion}"
              Classes.deeper="{Binding IsGoingDeeper}"
              Classes.back="{Binding IsGoingBack}">
+  <Panel>
+  <c:CoveredPage x:Name="Behind" IsCovered="{Binding #LinkSheetLayer.IsVisible}">
   <Grid x:Name="Root" RowDefinitions="Auto,Auto,*,Auto">
 
     <!-- The light behind a device's page, title included. The page's sheet slides over it (DeviceView). -->
@@ -122,30 +125,30 @@
                     <!-- Noise control without opening the page -->
                     <StackPanel Classes="quickNoise" Spacing="8" Margin="12" IsVisible="{Binding CanControlNoise}">
                       <Border Classes="keyWell">
-                        <ui:SlidingKeys Chosen="{Binding NoiseDescription}" Round="12">
+                        <ui:SlidingKeys Chosen="{Binding NoiseChoice}" Classes.waiting="{Binding !IsNoiseSure}" Round="12">
                         <ItemsControl ItemsSource="{Binding NoiseModes}" AutomationProperties.Name="{Binding NoiseGroupName}">
                           <ItemsControl.ItemsPanel><ItemsPanelTemplate><ui:KeyRow /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                           <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:OptionViewModel">
-                              <Button Classes="key" Classes.selected="{Binding IsSelected}" Command="{Binding SelectCommand}"
-                                      AutomationProperties.Name="{Binding Label}">
+                              <c:ChoiceKey Classes="key" IsChosen="{Binding IsSelected}" Command="{Binding SelectCommand}"
+                                           AutomationProperties.Name="{Binding Label}">
                                 <Viewbox StretchDirection="DownOnly" Margin="8,0">
                                   <TextBlock Text="{Binding ShortLabel}" />
                                 </Viewbox>
-                              </Button>
+                              </c:ChoiceKey>
                             </DataTemplate>
                           </ItemsControl.ItemTemplate>
                         </ItemsControl>
                         </ui:SlidingKeys>
                       </Border>
-                      <!-- A choice the earbuds refused says so here, where it was made -->
-                      <Border Classes="alert critical" IsVisible="{Binding HasError}" Margin="4,0">
-                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-                          <PathIcon Data="{StaticResource Icon.Warning}" Width="14" Height="14" VerticalAlignment="Top" Margin="0,2,0,0" />
-                          <TextBlock Grid.Column="1" Text="{Binding ErrorText}" TextWrapping="Wrap" FontWeight="SemiBold" />
-                        </Grid>
-                      </Border>
                     </StackPanel>
+                    <!-- A choice the earbuds refused, or a swipe that didn't work, says so here, where it was made -->
+                    <Border Classes="alert critical" IsVisible="{Binding HasCardError}" Margin="16,0,16,12">
+                      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                        <PathIcon Data="{StaticResource Icon.Warning}" Width="14" Height="14" VerticalAlignment="Top" Margin="0,2,0,0" />
+                        <TextBlock Grid.Column="1" Text="{Binding CardErrorText}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                      </Grid>
+                    </Border>
                   </StackPanel>
                 </Border>
               </DataTemplate>
@@ -287,4 +290,14 @@
       </UniformGrid>
     </Border>
   </Grid>
+  </c:CoveredPage>
+
+  <!-- A sheet over the page, down where the thumb is. A tap beside it, its Close key and the phone's back gesture close it. -->
+  <Panel x:Name="LinkSheetLayer" Classes="sheetLayer" IsVisible="{Binding SelectedDevice.IsLinkSheetOpen, FallbackValue=False}">
+    <Border Classes="scrim" PointerPressed="OnBesideSheet" />
+    <Border x:Name="LinkSheetBox" Classes="bottomSheet" VerticalAlignment="Bottom" KeyboardNavigation.TabNavigation="Cycle">
+      <views:LinkSheet DataContext="{Binding SelectedDevice}" MaxWidth="480" />
+    </Border>
+  </Panel>
+  </Panel>
 </UserControl>

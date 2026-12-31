@@ -135,15 +135,17 @@ public sealed class LinkHostViewModel
         Id = host.Id;
         Name = host.Name;
         IsThisHost = host.IsThisHost;
-        IsActive = host.State == HostLinkState.Active;
-        IsConnected = host.IsConnected;
-        CanSwitch = earbudsReachable && options.CanSwitch && host.State is HostLinkState.Connected or HostLinkState.Paired;
-        CanDisconnect = earbudsReachable && options.CanDisconnect && host.IsConnected && !host.IsThisHost;
-        SwitchText = host.State == HostLinkState.Paired ? "Connect" : "Switch here";
-        SwitchIconKey = host.State == HostLinkState.Paired ? "Icon.Link" : "Icon.Switch";
-        SwitchLabel = host.State == HostLinkState.Paired ? $"Connect {Name}" : $"Switch audio to {Name}";
+        // The list is what the earbuds last said. Once they're away from this phone, that much is known to be old.
+        var state = host is { IsThisHost: true, IsConnected: true } && !earbudsReachable ? HostLinkState.Paired : host.State;
+        IsActive = state == HostLinkState.Active;
+        IsConnected = state is HostLinkState.Active or HostLinkState.Connected;
+        CanSwitch = earbudsReachable && options.CanSwitch && state is HostLinkState.Connected or HostLinkState.Paired;
+        CanDisconnect = earbudsReachable && options.CanDisconnect && IsConnected && !host.IsThisHost;
+        SwitchText = state == HostLinkState.Paired ? "Connect" : "Switch here";
+        SwitchIconKey = state == HostLinkState.Paired ? "Icon.Link" : "Icon.Switch";
+        SwitchLabel = state == HostLinkState.Paired ? $"Connect {Name}" : $"Switch audio to {Name}";
         DisconnectLabel = $"Disconnect {Name}";
-        StateText = host.State switch
+        StateText = state switch
         {
             HostLinkState.Active => "Playing audio",
             HostLinkState.Connected => "Connected · standby",

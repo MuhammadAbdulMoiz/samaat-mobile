@@ -16,8 +16,6 @@ namespace Samaat.Mobile.ViewModels;
 /// <summary>One pair of earbuds on the phone: the list row and the device page.</summary>
 public sealed partial class DeviceItemViewModel : ObservableObject, IDisposable
 {
-    private static readonly TimeSpan PhoneLinkTimeout = TimeSpan.FromSeconds(60);
-
     private readonly MobileRuntime _runtime;
     private readonly Action<Action> _post;
     private readonly Action<string> _onMessage;
@@ -86,69 +84,16 @@ public sealed partial class DeviceItemViewModel : ObservableObject, IDisposable
 
     public string AccessibleText => $"{Name}, {ConnectionText}, battery {SummaryText}";
 
-    // Connection on this phone
-
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowConnect), nameof(ShowDisconnect), nameof(CanToggleLink), nameof(ToggleLinkText), nameof(AccessibleText), nameof(CanControlNoise), nameof(CanControlEq), nameof(CanControlHosts), nameof(OutsideSound))]
-    [NotifyCanExecuteChangedFor(nameof(RefreshBatteryCommand))]
-    public partial bool IsConnected { get; set; }
-
-    [ObservableProperty]
-    public partial string ConnectionText { get; set; } = "";
-
-    /// <summary>The same on the list, where the room goes to the name.</summary>
-    [ObservableProperty]
-    public partial string ShortConnectionText { get; set; } = "";
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowConnect), nameof(ShowDisconnect), nameof(CanToggleLink))]
-    public partial bool IsLinkBusy { get; set; }
-
-    /// <summary>Hidden while the computer has the earbuds: then "Bring to this phone" is the one primary action.</summary>
-    public bool ShowConnect => Address is not null && !IsConnected && !IsLinkBusy && !ComputerHasThem;
-
-    public bool ShowDisconnect => Address is not null && IsConnected && !IsLinkBusy;
-
-    /// <summary>What a swipe on the list does: the same as the page's button, whichever of the two it shows.</summary>
-    public bool CanToggleLink => ShowConnect || ShowDisconnect;
-
-    public string ToggleLinkText => IsConnected ? "Disconnect" : "Connect";
-
-    [RelayCommand]
-    private Task ToggleLinkAsync() => CanToggleLink ? RunLinkAsync(!IsConnected) : Task.CompletedTask;
-
-    [RelayCommand]
-    private Task ConnectAsync() => RunLinkAsync(true);
-
-    [RelayCommand]
-    private Task DisconnectAsync() => RunLinkAsync(false);
-
-    private async Task RunLinkAsync(bool connect)
-    {
-        if (Address is null || IsLinkBusy)
-        {
-            return;
-        }
-
-        IsLinkBusy = true;
-        ErrorText = null;
-        var result = await CommandRunner.RunAsync(
-            ct => connect ? _runtime.Audio.ConnectAsync(Address, PhoneLinkTimeout, ct) : _runtime.Audio.DisconnectAsync(Address, PhoneLinkTimeout, ct),
-            PhoneLinkTimeout + TimeSpan.FromSeconds(2), _runtime.Time);
-        IsLinkBusy = false;
-        if (!result.Succeeded)
-        {
-            ErrorText = result.UserMessage;
-        }
-
-        Refresh();
-    }
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasError))]
+    [NotifyPropertyChangedFor(nameof(HasError), nameof(CardErrorText), nameof(HasCardError))]
     public partial string? ErrorText { get; set; }
 
     public bool HasError => ErrorText is not null;
+
+    /// <summary>On the list a card has room for one: the newest thing that didn't work, wherever its page would say so.</summary>
+    public string? CardErrorText => NoiseError ?? LinkError ?? ErrorText;
+
+    public bool HasCardError => CardErrorText is not null;
 
     private void OnChanged(object? sender, EventArgs e) => _post(Refresh);
 
@@ -156,7 +101,7 @@ public sealed partial class DeviceItemViewModel : ObservableObject, IDisposable
 
     private void OnAlertPolicyChanged(object? sender, EventArgs e) => _post(RefreshBattery);
 
-    private void OnNoiseChanged(object? sender, NoiseControlState e) => _post(RefreshNoise);
+    private void OnNoiseChanged(object? sender, NoiseControlState e) => _post(OnNoiseReported);
 
     private void OnEqChanged(object? sender, int? e) => _post(RefreshEq);
 
@@ -166,6 +111,14 @@ public sealed partial class DeviceItemViewModel : ObservableObject, IDisposable
         IsConnected = Device.Connection == ConnectionState.Connected;
         if (IsConnected != wasConnected)
         {
+            if (!IsConnected)
+            {
+                DropNoiseChoice();
+            }
+
+            RefreshNoise();
+            OnPropertyChanged(nameof(NoiseUnavailableTitle));
+            OnPropertyChanged(nameof(NoiseUnavailableText));
             RefreshBattery(); // the same numbers read differently once they're only the last ones seen
         }
 
@@ -187,10 +140,11 @@ public sealed partial class DeviceItemViewModel : ObservableObject, IDisposable
         ApplyHosts();
     }
 
-
     public void Dispose()
     {
         _justConnected?.Dispose();
+        _leftPlace?.Dispose();
+        _rightPlace?.Dispose();
         ArtworkImage?.Dispose();
         foreach (var bitmap in _partBitmaps)
         {

@@ -6,6 +6,7 @@ using Samaat.Core.Battery;
 using Samaat.Core.Devices;
 using Samaat.Core.Profiles;
 using Samaat.Mobile.Diagnostics;
+using Samaat.UI.Solids;
 
 namespace Samaat.Mobile.ViewModels;
 
@@ -56,7 +57,7 @@ public sealed partial class DeviceItemViewModel
 
     /// <summary>Left bud, right bud and case with their levels, in photos or drawn; "–" when not reported.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(LeftPiece), nameof(RightPiece), nameof(CasePiece))]
+    [NotifyPropertyChangedFor(nameof(LeftPiece), nameof(RightPiece), nameof(CasePiece), nameof(LeftBudName), nameof(RightBudName))]
     public partial IReadOnlyList<PieceFigureViewModel> Pieces { get; set; } = [];
 
     public PieceFigureViewModel? LeftPiece => Pieces.Count > 0 ? Pieces[0] : null;
@@ -182,6 +183,7 @@ public sealed partial class DeviceItemViewModel
 
     partial void OnIsConnectedChanged(bool value)
     {
+        OnLinkChanged(value);
         _justConnected?.Dispose();
         _justConnected = null;
         HasJustConnected = value && _seenBefore; // connected when Samaat started is not news
@@ -234,9 +236,8 @@ public sealed partial class DeviceItemViewModel
             retired = [.. oldParts];
         }
 
-        BatteryComponent[] pieces = [BatteryComponent.Left, BatteryComponent.Right, BatteryComponent.Case];
-        Pieces = [.. pieces.Select((component, i) =>
-            new PieceFigureViewModel(component, Battery.FirstOrDefault(c => c.Component == component), _partBitmaps.Count == 3 ? _partBitmaps[i] : null))];
+        ApplyModel(look);
+        ApplyPieces();
         if (retired.Count > 0)
         {
             retired.ForEach(b => b.Dispose()); // after the pieces moved on to the new photos
@@ -252,6 +253,86 @@ public sealed partial class DeviceItemViewModel
                 ShowLooks([]);
             }
         }
+    }
+
+    private void ApplyPieces()
+    {
+        LeftBud.HasModel = RightBud.HasModel = ShowArtworkParts && _model is not null;
+        (BatteryComponent Component, string Part)[] pieces =
+            [(BatteryComponent.Left, ShapeRecipe.Left), (BatteryComponent.Right, ShapeRecipe.Right), (BatteryComponent.Case, ShapeRecipe.Case)];
+        Pieces = [.. pieces.Select((piece, i) => new PieceFigureViewModel(piece.Component, Battery.FirstOrDefault(c => c.Component == piece.Component),
+            _partBitmaps.Count == 3 ? _partBitmaps[i] : null, ShowArtworkParts ? Solid(piece.Part) : null))];
+    }
+
+    // The same look in 3D, for turning it. It's built on the phone, so only while its page is open, and only where the phone is
+    // fast enough; the picture is there all along.
+
+    private bool _isPageOpen;
+    private (string File, string Look)? _model; // what may be built now
+    private (string File, string Look)? _modelWanted;
+
+    /// <summary>How the model on show is made, when one picture shows all of it; null when it's in pieces, a drawing or a photo.</summary>
+    [ObservableProperty]
+    public partial SolidPiece? WholeSolid { get; private set; }
+
+    /// <summary>The last look at whether the model can be shown, for tests to wait on.</summary>
+    internal Task PendingModel { get; private set; } = Task.CompletedTask;
+
+    private SolidPiece? Solid(string piece) =>
+        _model is { } model ? new SolidPiece(model.File, model.Look, piece, piece == ShapeRecipe.Case ? BudsInCase : HeldBuds.None) : null;
+
+    /// <summary>The page is open: its model may be built.</summary>
+    public void OpenPage()
+    {
+        _isPageOpen = true;
+        if (_look is { } look)
+        {
+            ApplyModel(look);
+        }
+    }
+
+    /// <summary>The page is closed. The model stays as it is, so coming back shows it at once.</summary>
+    public void LeavePage()
+    {
+        _isPageOpen = false;
+        CloseLinkSheet();
+    }
+
+    private void ApplyModel(ResolvedLook look)
+    {
+        (string, string)? wanted = look is { Kind: LookKind.Photo or LookKind.PartsPhoto, Profile: { Shape: { } shape } profile } ? (shape, profile.ShapeLook) : null;
+        if (wanted != _modelWanted)
+        {
+            _modelWanted = wanted;
+            _model = null; // the one before has other colours, or is another model
+            WholeSolid = null;
+        }
+
+        if (wanted is { } model && _isPageOpen && _model is null)
+        {
+            PendingModel = ShowModelAsync(model, look.Kind == LookKind.PartsPhoto);
+            PendingModel.Observe("Building the 3D model");
+        }
+    }
+
+    private async Task ShowModelAsync((string File, string Look) model, bool inParts)
+    {
+        var sample = new SolidPiece(model.File, model.Look, inParts ? ShapeRecipe.Case : ShapeRecipe.Whole);
+        var ok = await Task.Run(() => _runtime.UnpackShape(model.File)) && await _runtime.Models.IsEnoughAsync(sample);
+        if (!ok)
+        {
+            return;
+        }
+
+        _post(() =>
+        {
+            if (_modelWanted == model && _model is null)
+            {
+                _model = model;
+                WholeSolid = inParts ? null : Solid(ShapeRecipe.Whole);
+                ApplyPieces();
+            }
+        });
     }
 
     private Bitmap? Load(string? path)

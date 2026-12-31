@@ -1,0 +1,106 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Samaat.Mobile.ViewModels"
+             xmlns:c="using:Samaat.Mobile.Controls"
+             xmlns:ui="using:Samaat.UI.Controls"
+             x:Class="Samaat.Mobile.Views.NoisePanel"
+             x:DataType="vm:DeviceItemViewModel">
+  <!-- Noise control: what the mode does to the sound around you (SoundField), over one row of keys for a thumb, and the
+       mode's own settings under it. A model that only switches cancelling on and off gets the same row with two keys. -->
+  <Border Classes="panel">
+    <StackPanel Spacing="12">
+      <ui:SideBySide>
+        <TextBlock Text="Noise control" Classes="panelTitle" />
+        <TextBlock x:Name="NoiseCaption" Text="{Binding NoiseCaption}" Classes="meta" IsVisible="{Binding !IsNoiseUnavailable}" TextWrapping="Wrap" VerticalAlignment="Center"
+                   AutomationProperties.LiveSetting="Polite" />
+      </ui:SideBySide>
+
+      <StackPanel IsVisible="{Binding IsNoiseUnavailable}" Spacing="2">
+        <TextBlock Text="{Binding NoiseUnavailableTitle}" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding NoiseUnavailableText}" Classes="meta" TextWrapping="Wrap" />
+      </StackPanel>
+
+      <!-- A picture of the mode, not a measurement; the caption says the same in words -->
+      <StackPanel x:Name="SoundPicture" Classes="soundPicture" Classes.off="{Binding !IsNoiseSure}" Spacing="4" IsVisible="{Binding !IsNoiseUnavailable}">
+        <ui:SoundField Classes.follows="{Binding NoiseFollows}" Reach="{Binding NoiseReach}" Height="52" />
+        <Grid ColumnDefinitions="54*,46*">
+          <TextBlock Classes="label" Text="Around you" TextWrapping="Wrap" />
+          <TextBlock Classes="label" Grid.Column="1" Text="What you hear" Margin="8,0,0,0" TextWrapping="Wrap" />
+        </Grid>
+      </StackPanel>
+
+      <!-- IsEnabled inherits: one binding greys out every control below it, item templates included -->
+      <Border Classes="keyWell" Classes.off="{Binding !CanControlNoise}" IsVisible="{Binding !IsNoiseUnavailable}">
+        <ui:SlidingKeys Chosen="{Binding NoiseChoice}" Classes.waiting="{Binding !IsNoiseSure}" Round="12">
+          <ItemsControl x:Name="NoiseModeList" ItemsSource="{Binding NoiseModes}" IsEnabled="{Binding CanControlNoise}" AutomationProperties.Name="{Binding NoiseStatusText}">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><ui:KeyRow /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:OptionViewModel">
+                <c:ChoiceKey Classes="key mode" IsChosen="{Binding IsSelected}" Command="{Binding SelectCommand}"
+                             AutomationProperties.Name="{Binding Label}" AutomationProperties.HelpText="{Binding Description}">
+                  <!-- A little smaller on a narrow phone, or with very large text, instead of cut -->
+                  <Viewbox StretchDirection="DownOnly" Margin="4,0">
+                    <StackPanel Classes="face">
+                      <ui:ModeGlyph Kind="{Binding Glyph}" />
+                      <TextBlock Text="{Binding ShortLabel}" />
+                    </StackPanel>
+                  </Viewbox>
+                </c:ChoiceKey>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ui:SlidingKeys>
+      </Border>
+
+      <Border x:Name="NoiseFailed" Classes="alert critical" IsVisible="{Binding HasNoiseError}">
+        <ui:SideBySide>
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" VerticalAlignment="Center">
+            <PathIcon Data="{StaticResource Icon.Warning}" Width="14" Height="14" VerticalAlignment="Top" Margin="0,2,0,0" />
+            <TextBlock Grid.Column="1" Text="{Binding NoiseError}" TextWrapping="Wrap" FontWeight="SemiBold" AutomationProperties.LiveSetting="Assertive" />
+          </Grid>
+          <Button Classes="subtle" Content="Try again" Command="{Binding TryNoiseAgainCommand}" IsVisible="{Binding CanTryNoiseAgain}" HorizontalAlignment="Right" />
+        </ui:SideBySide>
+      </Border>
+
+      <StackPanel Spacing="12" IsEnabled="{Binding CanControlNoise}">
+        <StackPanel Spacing="4" IsVisible="{Binding ShowAncLevel}">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="Noise cancelling strength" TextWrapping="Wrap" />
+            <TextBlock Grid.Column="1" Text="{Binding AncLevel, StringFormat='{}{0:0}'}" Classes="number" />
+          </Grid>
+          <Slider Minimum="{Binding AncMin}" Maximum="{Binding AncMax}" Value="{Binding AncLevel}" MinHeight="{StaticResource Samaat.Mobile.Size.Touch}"
+                  TickFrequency="1" IsSnapToTickEnabled="True" AutomationProperties.Name="Noise cancelling strength" />
+          <TextBlock Text="Lower it if you hear pressure or hiss in quiet rooms" Classes="meta" TextWrapping="Wrap" />
+        </StackPanel>
+
+        <StackPanel Spacing="4" IsVisible="{Binding ShowAmbientLevel}">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="Ambient sound level" TextWrapping="Wrap" />
+            <TextBlock Grid.Column="1" Text="{Binding AmbientLevel, StringFormat='{}{0:0}'}" Classes="number" />
+          </Grid>
+          <Slider Minimum="{Binding AmbientMin}" Maximum="{Binding AmbientMax}" Value="{Binding AmbientLevel}" MinHeight="{StaticResource Samaat.Mobile.Size.Touch}"
+                  TickFrequency="1" IsSnapToTickEnabled="True" AutomationProperties.Name="Ambient sound level" />
+          <TextBlock Text="How much of your surroundings passes through" Classes="meta" TextWrapping="Wrap" />
+        </StackPanel>
+
+        <StackPanel Spacing="8" IsVisible="{Binding HasExtras}">
+          <TextBlock Text="Extras" Classes="panelTitle" />
+          <Grid ColumnDefinitions="*,Auto" MinHeight="{StaticResource Samaat.Mobile.Size.Touch}" IsVisible="{Binding ShowWind}">
+            <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+              <TextBlock Text="Wind noise reduction" TextWrapping="Wrap" />
+              <TextBlock Text="Cuts the rumble of wind on the microphones" Classes="meta" TextWrapping="Wrap" />
+            </StackPanel>
+            <ToggleSwitch Grid.Column="1" IsChecked="{Binding WindReduction}" AutomationProperties.Name="Wind noise reduction" />
+          </Grid>
+          <Grid ColumnDefinitions="*,Auto" MinHeight="{StaticResource Samaat.Mobile.Size.Touch}" IsVisible="{Binding ShowConversation}">
+            <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+              <TextBlock Text="Conversation awareness" TextWrapping="Wrap" />
+              <TextBlock Text="Lowers your audio and lets voices through when you start talking" Classes="meta" TextWrapping="Wrap" />
+            </StackPanel>
+            <ToggleSwitch Grid.Column="1" IsChecked="{Binding ConversationAwareness}" AutomationProperties.Name="Conversation awareness" />
+          </Grid>
+        </StackPanel>
+      </StackPanel>
+    </StackPanel>
+  </Border>
+</UserControl>

@@ -6,7 +6,11 @@ using Samaat.UI.Controls;
 namespace Samaat.Mobile.ViewModels;
 
 /// <summary>A selectable choice: a noise mode (with its icon) or an EQ preset.</summary>
-public sealed partial class OptionViewModel(string label, string? description, bool isSelected, Func<Task> select, string? iconKey = null) : ObservableObject
+/// <param name="keepsAnswering">
+/// The key can be tapped again before the earbuds answered: A, B, A in a row ends at A, and the screen reader's place isn't
+/// lost to a key that turned itself off.
+/// </param>
+public sealed partial class OptionViewModel(string label, string? description, bool isSelected, Func<Task> select, string? iconKey = null, bool keepsAnswering = false) : ObservableObject
 {
     public string? IconKey { get; } = iconKey;
 
@@ -33,9 +37,9 @@ public sealed partial class OptionViewModel(string label, string? description, b
     public bool HasDescription => Description is not null;
 
     [ObservableProperty]
-    public partial bool IsSelected { get; private set; } = isSelected;
+    public partial bool IsSelected { get; internal set; } = isSelected;
 
-    public IAsyncRelayCommand SelectCommand { get; } = new AsyncRelayCommand(select);
+    public IAsyncRelayCommand SelectCommand { get; } = new AsyncRelayCommand(select, keepsAnswering ? AsyncRelayCommandOptions.AllowConcurrentExecutions : AsyncRelayCommandOptions.None);
 
     /// <summary>
     /// Shows <paramref name="fresh"/> in <paramref name="shown"/>. When only the selection changed, the rows stay and just

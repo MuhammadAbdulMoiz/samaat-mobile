@@ -28,6 +28,9 @@ public sealed class AndroidPhoneAudio : Java.Lang.Object, IPhoneAudioLink, IBlue
     /// <summary>How long the hidden call gets before the user is asked.</summary>
     private static readonly TimeSpan SilentAttempt = TimeSpan.FromSeconds(8);
 
+    /// <summary>An address no device has.</summary>
+    private const string Nobody = "00:00:00:00:00:00";
+
     private static readonly TimeSpan Poll = TimeSpan.FromMilliseconds(300);
 
     private readonly Context _context;
@@ -62,6 +65,13 @@ public sealed class AndroidPhoneAudio : Java.Lang.Object, IPhoneAudioLink, IBlue
 
         OpenProxies();
     }
+
+    /// <summary>
+    /// Whether this phone lets Samaat end a link itself. Since Android 11 the call belongs to the system's own apps, so most
+    /// phones refuse it. It's found out once, by asking to disconnect an address nobody has: a phone that allows the call has
+    /// nothing to do then, and one that doesn't says so.
+    /// </summary>
+    public bool CanDisconnect { get; private set; }
 
     /// <summary>What the last connect or disconnect tried, for the diagnostics report.</summary>
     public string? LastAttempt { get; private set; }
@@ -135,7 +145,14 @@ public sealed class AndroidPhoneAudio : Java.Lang.Object, IPhoneAudioLink, IBlue
             attempts.Add($"{method} {label}: {InvokeHidden(proxy, method, device)}");
         }
 
-        if (await WaitForAsync(device, connect, SilentAttempt, ct))
+        // A phone that refused both won't do anything by itself, so the person isn't kept waiting for it.
+        var accepted = attempts.Any(a => a.EndsWith(Accepted, StringComparison.Ordinal));
+        if (!connect)
+        {
+            CanDisconnect = accepted;
+        }
+
+        if (accepted && await WaitForAsync(device, connect, SilentAttempt, ct))
         {
             LastAttempt = $"{string.Join("; ", attempts)}; done in {(DateTime.UtcNow - started).TotalSeconds:0} s";
             return CommandResult.Confirmed;
@@ -152,9 +169,17 @@ public sealed class AndroidPhoneAudio : Java.Lang.Object, IPhoneAudioLink, IBlue
         }
 
         attempts.Add("asked the user");
-        var remaining = timeout - (DateTime.UtcNow - started);
-        var done = remaining > TimeSpan.Zero && await WaitForAsync(device, connect, remaining, ct);
-        _prompt.Dismiss();
+        var done = false;
+        try
+        {
+            var remaining = timeout - (DateTime.UtcNow - started);
+            done = remaining > TimeSpan.Zero && await WaitForAsync(device, connect, remaining, ct);
+        }
+        finally
+        {
+            _prompt.Dismiss(); // also when the person changed their mind
+        }
+
         LastAttempt = $"{string.Join("; ", attempts)}; {(done ? "done" : "gave up")} after {(DateTime.UtcNow - started).TotalSeconds:0} s";
         if (done)
         {
@@ -165,6 +190,9 @@ public sealed class AndroidPhoneAudio : Java.Lang.Object, IPhoneAudioLink, IBlue
             ? $"{name} didn't connect on the phone. Choose them in the phone's Bluetooth or audio output settings."
             : $"{name} didn't disconnect from the phone. Disconnect them in the phone's Bluetooth settings.");
     }
+
+    private const string Accepted = "accepted";
+    private const string ReturnedFalse = "returned false";
 
     /// <summary>Calls BluetoothA2dp/BluetoothHeadset.connect or disconnect through Java reflection. Returns what happened, in words.</summary>
     private static string InvokeHidden(IBluetoothProfile? proxy, string name, BluetoothDevice device)
@@ -178,7 +206,7 @@ public sealed class AndroidPhoneAudio : Java.Lang.Object, IPhoneAudioLink, IBlue
         {
             var method = target.Class.GetMethod(name, Java.Lang.Class.FromType(typeof(BluetoothDevice)));
             var result = method.Invoke(target, device);
-            return result is Java.Lang.Boolean ok && ok.BooleanValue() ? "accepted" : "returned false";
+            return result is Java.Lang.Boolean ok && ok.BooleanValue() ? Accepted : ReturnedFalse;
         }
         catch (Java.Lang.NoSuchMethodException)
         {
@@ -250,6 +278,7 @@ public sealed class AndroidPhoneAudio : Java.Lang.Object, IPhoneAudioLink, IBlue
         if (profile == ProfileType.A2dp)
         {
             _a2dp = proxy;
+            CanDisconnect = _adapter?.GetRemoteDevice(Nobody) is { } nobody && InvokeHidden(proxy, "disconnect", nobody) is Accepted or ReturnedFalse;
         }
         else if (profile == ProfileType.Headset)
         {
