@@ -266,6 +266,26 @@ public sealed class TurningTests : IAsyncLifetime
         Assert.Equal(fast, await speed.IsEnoughAsync(new SolidPiece(shape + "x", "", ShapeRecipe.Case)));
     }
 
+    /// <summary>The first drawings are slow on every phone; what counts is how it goes on. One hiccup, or one lucky drawing, doesn't.</summary>
+    [Theory]
+    [InlineData(20, 200, 90, 60, 45, 30, 20)]
+    [InlineData(75, 200, 75)]
+    [InlineData(75, 20, 75)]
+    [InlineData(1000, 1000)]
+    public void ThePhonesSpeed_IsWhatItSettlesAt(int settled, params int[] drawings)
+    {
+        var count = 0;
+
+        var speed = ModelSpeed.Settled(i =>
+        {
+            count++;
+            return TimeSpan.FromMilliseconds(i == 9 ? 300 : drawings[Math.Min(i, drawings.Length - 1)]);
+        });
+
+        Assert.Equal(settled, speed.TotalMilliseconds);
+        Assert.InRange(count, 5, 20); // a moment, not a wait
+    }
+
     [AvaloniaFact]
     public async Task ABatteryReading_LeavesTheModelAlone()
     {

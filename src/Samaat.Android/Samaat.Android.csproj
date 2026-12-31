@@ -12,6 +12,9 @@
     <ApplicationVersion>$([MSBuild]::Add($([MSBuild]::Multiply($([System.Version]::Parse('$(Version)').Major), 10000)), $([MSBuild]::Add($([MSBuild]::Multiply($([System.Version]::Parse('$(Version)').Minor), 100)), $([System.Version]::Parse('$(Version)').Build)))))</ApplicationVersion>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
     <AndroidEnableProfiledAot>false</AndroidEnableProfiledAot>
+    <!-- Lets LLVM compile the app's code: the build takes longer, and drawing the 3D models takes about half the instructions.
+         It comes with the workload. Only "InstallAndroidDependencies" thinks it needs the NDK: give that -p:EnableLLVM=false. -->
+    <EnableLLVM Condition="'$(Configuration)' == 'Release'">true</EnableLLVM>
     <!-- See Samaat.Platform.Android.csproj: Android bindings warn a lot and this project only builds in its own CI job. -->
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     <!-- Core's device catalog and settings use reflection-based System.Text.Json, which trimmed builds turn off by default. -->

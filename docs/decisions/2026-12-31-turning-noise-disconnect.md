@@ -11,6 +11,7 @@ Why, and how the models and the noise picture work, is in samaat.io: `docs/decis
 - **A second finger changes nothing.** The turn follows the first.
 - **The turn button does the same without a drag**, for a screen reader and for one hand.
 - **A slow phone keeps the still picture.** Samaat measures once how long one piece takes to draw. Over 34 ms, a turn would stutter and warm the phone, so the button isn't shown either. The still picture is the same view.
+- **Faster, after the first try on a real phone.** The owner's phone needed 75 ms a piece, so its earbuds stayed still. The limit stays at 34 ms. What changed: the shared code draws a moving model in about half the time (samaat.io's `2026-12-31-turning-models.md`), and the Android app is compiled with LLVM, which makes about half as many instructions of the drawing code. The speed is also taken once the drawing has got going, half a second in and as the middle one of five, not from the first four while the page is still opening. The log says what it found: "One piece takes … ms on this phone, so they turn". How fast that phone is now is still to be read there.
 - **At rest and out of sight nothing is drawn.** Leaving the page stops a turn on its way.
 - **The shapes stay packed in the app** beside the pictures. One is written out when its model is first shown.
 
