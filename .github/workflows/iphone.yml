@@ -65,7 +65,7 @@ jobs:
           ls -l samaat-iphone-unsigned.ipa
           plutil -p "Payload/Samaat.iOS.app/Info.plist"
           ls "Payload/Samaat.iOS.app" "Payload/Samaat.iOS.app/Frameworks"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: samaat-iphone
           path: artifacts/ipa/samaat-iphone-unsigned.ipa
@@ -90,7 +90,7 @@ jobs:
         run: dotnet build src/Samaat.iOS/Samaat.iOS.csproj -c Release -r iossimulator-arm64 -p:SamaatSelfCheck=true -p:MtouchLink=SdkOnly
       - name: Run it on a simulated iPhone, check it and photograph its pages
         run: bash .github/iphone-simulator.sh src/Samaat.iOS/bin/Release/net10.0-ios/iossimulator-arm64/Samaat.iOS.app artifacts/screenshots
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: iphone-screenshots
