@@ -88,7 +88,7 @@ public sealed partial class DeviceItemViewModel : ObservableObject, IDisposable
     // Connection on this phone
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowConnect), nameof(ShowDisconnect), nameof(AccessibleText), nameof(CanControlNoise), nameof(CanControlEq), nameof(CanControlHosts), nameof(OutsideSound))]
+    [NotifyPropertyChangedFor(nameof(ShowConnect), nameof(ShowDisconnect), nameof(CanToggleLink), nameof(ToggleLinkText), nameof(AccessibleText), nameof(CanControlNoise), nameof(CanControlEq), nameof(CanControlHosts), nameof(OutsideSound))]
     [NotifyCanExecuteChangedFor(nameof(RefreshBatteryCommand))]
     public partial bool IsConnected { get; set; }
 
@@ -100,13 +100,21 @@ public sealed partial class DeviceItemViewModel : ObservableObject, IDisposable
     public partial string ShortConnectionText { get; set; } = "";
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowConnect), nameof(ShowDisconnect))]
+    [NotifyPropertyChangedFor(nameof(ShowConnect), nameof(ShowDisconnect), nameof(CanToggleLink))]
     public partial bool IsLinkBusy { get; set; }
 
     /// <summary>Hidden while the computer has the earbuds: then "Bring to this phone" is the one primary action.</summary>
     public bool ShowConnect => Address is not null && !IsConnected && !IsLinkBusy && !ComputerHasThem;
 
     public bool ShowDisconnect => Address is not null && IsConnected && !IsLinkBusy;
+
+    /// <summary>What a swipe on the list does: the same as the page's button, whichever of the two it shows.</summary>
+    public bool CanToggleLink => ShowConnect || ShowDisconnect;
+
+    public string ToggleLinkText => IsConnected ? "Disconnect" : "Connect";
+
+    [RelayCommand]
+    private Task ToggleLinkAsync() => CanToggleLink ? RunLinkAsync(!IsConnected) : Task.CompletedTask;
 
     [RelayCommand]
     private Task ConnectAsync() => RunLinkAsync(true);

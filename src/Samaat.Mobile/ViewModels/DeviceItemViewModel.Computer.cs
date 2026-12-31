@@ -52,7 +52,7 @@ public sealed partial class DeviceItemViewModel
     public partial bool CanBringHere { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowConnect))]
+    [NotifyPropertyChangedFor(nameof(ShowConnect), nameof(CanToggleLink))]
     public partial bool ComputerHasThem { get; set; }
 
     [ObservableProperty]

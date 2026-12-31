@@ -19,7 +19,7 @@
                  Classes.linked="{Binding SelectedDevice.IsConnected, FallbackValue=False}" Classes.away="{Binding !SelectedDevice.IsConnected, FallbackValue=False}" />
 
     <!-- Header -->
-    <Grid x:Name="Header" Classes.overStage="{Binding ShowDevice}" ColumnDefinitions="Auto,*,Auto" Margin="12,12,12,8" MinHeight="48">
+    <Grid x:Name="Header" Classes.overStage="{Binding ShowDevice}" ColumnDefinitions="Auto,*,Auto,Auto" Margin="12,12,12,8" MinHeight="48">
       <Button Classes="icon" Command="{Binding BackCommand}" IsVisible="{Binding CanGoBack}" Margin="0,0,8,0"
               AutomationProperties.Name="Back">
         <PathIcon Data="{StaticResource Icon.Chevron}" RenderTransform="rotate(90deg)" />
@@ -29,7 +29,10 @@
         <Image Source="{x:Static uilogo:Logo.Image}" Width="32" Height="32" Margin="0,0,8,0" IsVisible="{Binding ShowBrand}" AutomationProperties.Name="Samaat" />
         <TextBlock Grid.Column="1" Text="{Binding Title}" Classes="title" Classes.long="{Binding HasLongTitle}" VerticalAlignment="Center" TextWrapping="Wrap" />
       </Grid>
-      <Button Grid.Column="2" Classes="icon" Classes.working="{Binding RefreshCommand.IsRunning}" Command="{Binding RefreshCommand}" IsVisible="{Binding ShowBrand}"
+      <Button x:Name="HelpButton" Grid.Column="2" Classes="icon" Command="{Binding OpenHelpCommand}" IsVisible="{Binding CanOpenHelp}" Margin="0,0,8,0" AutomationProperties.Name="Help">
+        <PathIcon Data="{StaticResource Icon.Help}" />
+      </Button>
+      <Button Grid.Column="3" Classes="icon" Classes.working="{Binding RefreshCommand.IsRunning}" Command="{Binding RefreshCommand}" IsVisible="{Binding ShowBrand}"
               AutomationProperties.Name="Refresh devices">
         <PathIcon Classes="turns" Data="{StaticResource Icon.Refresh}" />
       </Button>
@@ -46,7 +49,7 @@
       </Grid>
     </Border>
 
-    <ScrollViewer x:Name="Scroller" Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
+    <ScrollViewer x:Name="Scroller" ui:EdgeStretch.IsOn="True" Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
       <StackPanel>
         <!-- The device's page runs from edge to edge, down to the bottom at least: its sheet covers the stage -->
         <views:DeviceView x:Name="DevicePage" Classes="page" MinHeight="{Binding #Scroller.Viewport.Height}" DataContext="{Binding SelectedDevice}" IsVisible="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).ShowDevice}" />
@@ -56,7 +59,7 @@
           <ItemsControl Classes="page" ItemsSource="{Binding Devices}" IsVisible="{Binding ShowDeviceList}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
-                <StackPanel Spacing="12" />
+                <StackPanel Spacing="12" ui:Settle.Rows="True" />
               </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
@@ -64,6 +67,15 @@
                 <Border Classes="deviceCard" Classes.away="{Binding !IsConnected}">
                   <StackPanel>
                     <!-- A small stage: the device in its ring, in its own light, and the level big enough to read in passing -->
+                    <Panel>
+                    <!-- Under the picture: what a swipe to the left does. The same button is on the device's page. -->
+                    <Border Classes="swipeAction" Classes.past="{Binding #Front.IsPast}" IsVisible="{Binding CanToggleLink}">
+                      <StackPanel Classes="act" Spacing="4" Width="96" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <PathIcon Data="{StaticResource Icon.Link}" HorizontalAlignment="Center" />
+                        <Viewbox StretchDirection="DownOnly"><TextBlock Text="{Binding ToggleLinkText}" /></Viewbox>
+                      </StackPanel>
+                    </Border>
+                    <ui:SwipeRow x:Name="Front" Classes="swipeFront" CanSwipe="{Binding CanToggleLink}" Command="{Binding ToggleLinkCommand}">
                     <Button Classes="deviceRow" Command="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).OpenCommand}"
                             CommandParameter="{Binding}" AutomationProperties.Name="{Binding AccessibleText}">
                       <Panel>
@@ -95,13 +107,15 @@
                             <TextBlock Grid.Column="1" Text="{Binding AlertText}" Classes="alertText" Classes.critical="{Binding AlertIsCritical}" TextWrapping="Wrap" />
                           </Grid>
                           <StackPanel Grid.Row="1" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding SummaryValue}" Classes="rowFigure" Classes.low="{Binding SummaryIsLow}"
+                            <ui:RollingDigits Text="{Binding SummaryValue}" Classes="rowFigure" Classes.low="{Binding SummaryIsLow}"
                                        Classes.critical="{Binding SummaryIsCritical}" />
                             <TextBlock Text="{Binding SummaryUnit}" Classes="pieceUnit" />
                           </StackPanel>
                         </Grid>
                       </Panel>
                     </Button>
+                    </ui:SwipeRow>
+                    </Panel>
 
                     <!-- Noise control without opening the page -->
                     <StackPanel Classes="quickNoise" Spacing="8" Margin="12" IsVisible="{Binding CanControlNoise}">
@@ -135,6 +149,22 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
+
+          <!-- The first look for earbuds: a card in outline, where the first pair is about to be -->
+          <Border x:Name="LookingState" Classes="deviceCard" IsVisible="{Binding ShowLooking}" VerticalAlignment="Top" AutomationProperties.Name="Looking for your earbuds">
+            <Panel Height="136">
+              <ui:LitStage Classes="away" Anchor="{Binding #LookingFloor}" Floor="21" InnerRing="78" />
+              <Grid Classes="onStage" ColumnDefinitions="Auto,*" Margin="8,8,20,12">
+                <Panel x:Name="LookingFloor" Classes="standing small" VerticalAlignment="Center">
+                  <ui:BatteryRing Classes="floor" HasValue="False" Thickness="4" />
+                </Panel>
+                <StackPanel Grid.Column="1" Margin="12,0,0,0" Spacing="12" VerticalAlignment="Center">
+                  <TextBlock Text="Looking for your earbuds…" TextWrapping="Wrap" />
+                  <ProgressBar Classes="busy" />
+                </StackPanel>
+              </Grid>
+            </Panel>
+          </Border>
 
           <!-- Bluetooth is off or not allowed: the same page, waiting -->
           <Border x:Name="BlockedState" Classes="hero" IsVisible="{Binding ShowBlocked}" VerticalAlignment="Top">
@@ -210,9 +240,11 @@
 
           <views:DiagnosticsView Classes="page" DataContext="{Binding Diagnostics}" IsVisible="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).ShowDiagnostics}" />
 
-          <views:ComputerView Classes="page" DataContext="{Binding Computer}" IsVisible="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).IsComputer}" />
+          <views:ComputerView Classes="page" DataContext="{Binding Computer}" IsVisible="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).ShowComputerPage}" />
 
-          <views:SettingsView Classes="page" DataContext="{Binding Settings}" IsVisible="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).IsSettings}" />
+          <views:SettingsView Classes="page" DataContext="{Binding Settings}" IsVisible="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).ShowSettingsPage}" />
+
+          <views:HelpView x:Name="HelpPage" Classes="page" DataContext="{Binding Help}" IsVisible="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).ShowHelp}" />
         </Panel>
         <!-- Room as tall as the toast, so the last row can scroll clear of it instead of hiding under it -->
         <Border x:Name="ToastRoom" Height="{Binding #Toast.Bounds.Height}" IsVisible="{Binding HasMessage}" />
@@ -231,6 +263,13 @@
 
     <!-- Bottom navigation -->
     <Border Grid.Row="3" x:Name="NavBar" Classes="navBar">
+      <!-- While a code waits to be compared, the other tabs step back. They still work. -->
+      <Classes.hushed>
+        <MultiBinding Converter="{x:Static BoolConverters.And}">
+          <Binding Path="ShowComputerPage" />
+          <Binding Path="Computer.ShowCode" />
+        </MultiBinding>
+      </Classes.hushed>
       <UniformGrid Columns="3">
         <Button Classes="nav" Classes.selected="{Binding IsEarbuds}" Command="{Binding ShowEarbudsCommand}" Margin="0,0,4,0">
           <StackPanel Spacing="2" HorizontalAlignment="Center">

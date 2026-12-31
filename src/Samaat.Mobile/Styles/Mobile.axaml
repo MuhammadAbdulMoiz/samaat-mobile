@@ -320,6 +320,31 @@
     <Setter Property="Background" Value="{DynamicResource Samaat.Rail}" />
     <Setter Property="Padding" Value="8,4" />
   </Style>
+  <Style Selector="Border.navBar.hushed > UniformGrid">
+    <Setter Property="Opacity" Value="0.4" />
+  </Style>
+  <Style Selector=":is(UserControl).motion Border.navBar > UniformGrid">
+    <Setter Property="Transitions">
+      <Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.24" /></Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="TextBox.search">
+    <Setter Property="MinHeight" Value="{StaticResource Samaat.Mobile.Size.OptionRow}" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="CornerRadius" Value="{StaticResource Samaat.Mobile.Radius.Panel}" />
+    <Setter Property="Background" Value="{DynamicResource Samaat.Surface}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Samaat.PanelEdge}" />
+  </Style>
+  <Style Selector="TextBox.search:pointerover /template/ Border#PART_BorderElement, TextBox.search:focus /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource Samaat.Surface}" />
+  </Style>
+  <Style Selector="TextBox.search:focus /template/ Border#PART_BorderElement">
+    <Setter Property="BorderBrush" Value="{DynamicResource Samaat.Text}" />
+  </Style>
+  <Style Selector="TextBox.search /template/ TextBlock#PART_Watermark, TextBox.search:focus /template/ TextBlock#PART_Watermark">
+    <Setter Property="Foreground" Value="{DynamicResource Samaat.Muted}" />
+    <Setter Property="Opacity" Value="1" />
+  </Style>
   <Style Selector="Button.nav">
     <Setter Property="HorizontalAlignment" Value="Stretch" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
@@ -476,7 +501,7 @@
   <!-- Pages: into a device from the right, back out to the left, across to another tab with a short rise. Only the page
        that arrives moves, so two are never on screen together. It waits unseen until it is laid out (MainView): the
        clock runs on while a page is built, so the first open of a device page used to skip its whole movement. -->
-  <Style Selector=":is(UserControl).motion.arriving :is(Control).page">
+  <Style Selector=":is(UserControl).motion.arriving:not(.growing) :is(Control).page">
     <Setter Property="Opacity" Value="0" />
   </Style>
   <Style Selector=":is(UserControl).motion:not(.deeper):not(.back):not(.arriving) :is(Control).page[IsVisible=True]">
@@ -487,7 +512,7 @@
       </Animation>
     </Style.Animations>
   </Style>
-  <Style Selector=":is(UserControl).motion.deeper:not(.arriving) :is(Control).page[IsVisible=True]">
+  <Style Selector=":is(UserControl).motion.deeper:not(.growing):not(.arriving) :is(Control).page[IsVisible=True]">
     <Style.Animations>
       <Animation Duration="0:0:0.22" FillMode="Backward" Easing="0.23,1,0.32,1">
         <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0" /><Setter Property="(ui:Motion.Slide)" Value="40" /></KeyFrame>

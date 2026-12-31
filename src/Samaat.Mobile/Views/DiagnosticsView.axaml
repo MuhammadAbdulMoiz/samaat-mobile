@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:Samaat.UI.Controls"
              xmlns:diag="using:Samaat.Mobile.Diagnostics"
              x:Class="Samaat.Mobile.Views.DiagnosticsView"
              x:DataType="diag:DeviceInfoViewModel">
@@ -29,7 +30,7 @@
         <Button Classes="subtle" HorizontalAlignment="Stretch" Command="{Binding CopyReportCommand}"
                 AutomationProperties.Name="Copy diagnostics report" ToolTip.Tip="Copy a report to attach to a hardware bug report">
           <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-            <PathIcon Data="{StaticResource Icon.Copy}" Width="14" Height="14" Foreground="{DynamicResource Samaat.Text}" />
+            <ui:SwapIcon Icon="{StaticResource Icon.Copy}" Other="{StaticResource Icon.Check}" IsOther="{Binding HasCopyStatus}" Width="14" Height="14" />
             <TextBlock Text="Copy report" />
           </StackPanel>
         </Button>
