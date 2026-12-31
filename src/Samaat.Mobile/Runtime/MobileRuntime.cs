@@ -29,6 +29,12 @@ public interface IMobilePlatform
 
     void OpenBluetoothSettings();
 
+    /// <summary>
+    /// The phone lets Samaat end the earbuds' link itself. Where it doesn't, the page says so up front
+    /// (<see cref="PhoneWording.DisconnectYourself"/>) instead of offering a button that can't keep its word.
+    /// </summary>
+    bool CanDisconnect => true;
+
     /// <summary>Keeps the computer link alive while the app is in the background (Android: a foreground service).</summary>
     void KeepLinkAlive(bool enabled);
 
@@ -72,6 +78,9 @@ public sealed class NoMobilePlatform : IMobilePlatform
         NotificationRequests++;
         return Task.FromResult(NotificationResult);
     }
+
+    /// <summary>Tests and the preview clear it to stand in for a phone that leaves disconnecting to the person.</summary>
+    public bool CanDisconnect { get; set; } = true;
 
     /// <summary>Tests and the preview set it to stand in for the phone's "Remove animations" setting.</summary>
     public bool PrefersReducedMotion { get; set; }
@@ -145,6 +154,15 @@ public sealed class MobileRuntime : IAsyncDisposable
 
     /// <summary>Opens a picture by the path its profile gives; a phone whose pictures stay packed in the app sets its own.</summary>
     public Func<string, Stream> OpenPicture { get; init; } = File.OpenRead;
+
+    /// <summary>
+    /// Makes sure a model's `.shape` file is there to be read as a file, and says whether it is. A phone whose devices/ stay
+    /// packed in the app unpacks this one, when its model is first shown.
+    /// </summary>
+    public Func<string, bool> UnpackShape { get; init; } = File.Exists;
+
+    /// <summary>Whether this phone is fast enough to turn the models.</summary>
+    public ModelSpeed Models { get; init; } = new();
 
     /// <summary>Asks for a picture; set by the main view, which knows the phone's picker. Null as an answer is no picture.</summary>
     public Func<Task<Stream?>>? PickPicture { get; set; }

@@ -24,6 +24,8 @@ public sealed class AndroidDeviceSource : IDeviceSource
     private readonly DriverRegistry _registry;
     private readonly TimeProvider _time;
     private readonly Dictionary<string, AndroidEarbudDevice> _devices = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, IDisposable> _reconnectWatches = new(StringComparer.OrdinalIgnoreCase);
+    private readonly DriverRetrySchedule _retries;
     private readonly SemaphoreSlim _lock = new(1, 1);
     private HashSet<string> _known = new(StringComparer.OrdinalIgnoreCase);
 
@@ -33,6 +35,7 @@ public sealed class AndroidDeviceSource : IDeviceSource
         _audio = audio;
         _registry = registry;
         _time = time ?? TimeProvider.System;
+        _retries = new DriverRetrySchedule(_time, () => DevicesChanged?.Invoke(this, EventArgs.Empty));
         _audio.Changed += OnAudioChanged;
     }
 
@@ -51,6 +54,7 @@ public sealed class AndroidDeviceSource : IDeviceSource
                 return [];
             }
 
+            var round = _retries.TakeRound();
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var bluetooth in bonded.Where(AndroidPhoneAudio.IsAudio))
             {
@@ -62,23 +66,24 @@ public sealed class AndroidDeviceSource : IDeviceSource
                 seen.Add(address);
                 if (_devices.TryGetValue(address, out var existing))
                 {
-                    if (DriverRetry.CanReuse(existing) || existing.Connection != ConnectionState.Connected)
+                    if ((DriverRetry.CanReuse(existing, round) && !existing.SessionStale) || existing.Connection != ConnectionState.Connected)
                     {
                         continue;
                     }
 
-                    // Connected now, and its driver never got a chance: build it again.
-                    await existing.DisposeAsync();
-                    _devices.Remove(address);
+                    // Connected now, and its driver never got a chance or lost its session: build it again.
+                    await RemoveAsync(address);
                 }
 
-                _devices[address] = await CreateAsync(bluetooth, address, cancellationToken);
+                var device = _devices[address] = await CreateAsync(bluetooth, address, cancellationToken);
+                _retries.Track(address, device);
+                Watch(address, device);
             }
 
             foreach (var gone in _devices.Keys.Except(seen).ToList())
             {
-                await _devices[gone].DisposeAsync();
-                _devices.Remove(gone);
+                await RemoveAsync(gone);
+                _retries.Forget(gone);
             }
 
             _known = seen;
@@ -87,6 +92,36 @@ public sealed class AndroidDeviceSource : IDeviceSource
         finally
         {
             _lock.Release();
+        }
+    }
+
+    /// <summary>As on Windows: a driver that hasn't opened gets its next chance when the earbuds connect, and so does one whose session can't outlive a disconnect.</summary>
+    private void Watch(string address, AndroidEarbudDevice device)
+    {
+        if (DriverRetry.NeedsDriverRetry(device))
+        {
+            _reconnectWatches[address] = DriverRetry.WatchForReconnect(device, () => DevicesChanged?.Invoke(this, EventArgs.Empty));
+        }
+        else if (DriverRetry.NeedsRebuildOnReconnect(device))
+        {
+            _reconnectWatches[address] = DriverRetry.WatchForReconnect(device, () =>
+            {
+                device.SessionStale = true;
+                DevicesChanged?.Invoke(this, EventArgs.Empty);
+            });
+        }
+    }
+
+    private async Task RemoveAsync(string address)
+    {
+        if (_reconnectWatches.Remove(address, out var watch))
+        {
+            watch.Dispose();
+        }
+
+        if (_devices.Remove(address, out var device))
+        {
+            await device.DisposeAsync();
         }
     }
 
@@ -109,18 +144,13 @@ public sealed class AndroidDeviceSource : IDeviceSource
             using var budget = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             budget.CancelAfter(driver.OpenBudget ?? DriverBudget);
             gatt = new AndroidGattClient(_context, bluetooth);
-            try
+            // One that gives nothing leaves the device basic; it's tried again a few times (DriverRetrySchedule), and when the earbuds reconnect.
+            var opened = await DriverOpening.OpenAsync(driver, new DriverContext(signals, entry, new AndroidDeviceTransports(bluetooth, gatt, new AndroidLowEnergySearch(_context)), _time),
+                address, budget.Token, cancellationToken);
+            features.AddRange(opened);
+            if (opened.Count > 0)
             {
-                var opened = await driver.OpenAsync(new DriverContext(signals, entry, new AndroidDeviceTransports(bluetooth, gatt, new AndroidLowEnergySearch(_context)), _time), budget.Token);
-                features.AddRange(opened);
-                if (opened.Count > 0)
-                {
-                    tier = SupportTier.Full;
-                }
-            }
-            catch (Exception ex) when (ex is OperationCanceledException or Java.Lang.Exception or IOException)
-            {
-                // The driver gave nothing in time; the device stays basic and is retried when it reconnects.
+                tier = SupportTier.Full;
             }
 
             if (tier != SupportTier.Full)
@@ -192,12 +222,11 @@ public sealed class AndroidDeviceSource : IDeviceSource
     public async ValueTask DisposeAsync()
     {
         _audio.Changed -= OnAudioChanged;
-        foreach (var device in _devices.Values)
+        _retries.Dispose();
+        foreach (var address in _devices.Keys.ToList())
         {
-            await device.DisposeAsync();
+            await RemoveAsync(address);
         }
-
-        _devices.Clear();
     }
 }
 
@@ -207,6 +236,9 @@ internal sealed class AndroidEarbudDevice : IEarbudDevice, IAsyncDisposable
     private readonly AndroidPhoneAudio _audio;
     private readonly AndroidGattClient? _gatt;
     private ConnectionState _last;
+
+    /// <summary>Its driver's session ended with the connection and can't revive itself: the next round builds it again.</summary>
+    internal volatile bool SessionStale;
 
     public AndroidEarbudDevice(DeviceIdentity identity, string address, AndroidPhoneAudio audio, IReadOnlyList<IFeature> features, AndroidGattClient? gatt)
     {

@@ -22,6 +22,9 @@
   <CornerRadius x:Key="Samaat.Mobile.Radius.Panel">20</CornerRadius>
   <CornerRadius x:Key="Samaat.Mobile.Radius.Sheet">24,24,0,0</CornerRadius>
 
+  <!-- What lies behind a sheet steps back, the same in both themes -->
+  <SolidColorBrush x:Key="Samaat.Mobile.Scrim" Color="#99000000" />
+
   <!-- The switch track, 28 px tall: the desktop's 20 is a small target for the eye at arm's length -->
   <CornerRadius x:Key="Samaat.Mobile.Radius.Switch">14</CornerRadius>
 

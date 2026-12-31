@@ -24,9 +24,9 @@
     <DefineConstants>$(DefineConstants);SELF_CHECK</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
-    <!-- The desktop's device catalog, profiles and artwork photos, at devices/ in the app. -->
+    <!-- The desktop's device catalog, profiles, pictures and 3D shapes, at devices/ in the app. -->
     <BundleResource Include="$(SamaatShared)devices\**\*.json" Link="devices\%(RecursiveDir)%(Filename)%(Extension)" />
-    <BundleResource Include="$(SamaatShared)devices\**\*.png" Link="devices\%(RecursiveDir)%(Filename)%(Extension)" />
+    <BundleResource Include="$(SamaatShared)devices\**\*.shape" Link="devices\%(RecursiveDir)%(Filename)%(Extension)" />
     <BundleResource Include="$(SamaatShared)devices\**\*.webp" Exclude="$(SamaatShared)devices\**\*-source.webp" Link="devices\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>

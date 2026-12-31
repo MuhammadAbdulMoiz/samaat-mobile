@@ -140,7 +140,7 @@ public sealed class LookTests : IAsyncLifetime
     public async Task OwnPhoto_IsKeptOnThePhone_AndCanBeRemoved()
     {
         var buds = await BudsAsync();
-        var photo = Path.Combine(AppContext.BaseDirectory, "devices", "audionic", "paradox-e.png");
+        var photo = Path.Combine(AppContext.BaseDirectory, "devices", "audionic", "paradox-e.webp");
         _runtime.PickPicture = () => Task.FromResult<Stream?>(File.OpenRead(photo));
 
         await buds.ChooseOwnPictureAsync();

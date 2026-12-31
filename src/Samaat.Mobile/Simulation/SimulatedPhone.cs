@@ -33,6 +33,12 @@ public sealed class SimulatedPhoneAudio : IPhoneAudioLink
     /// <summary>When set, the next connect fails with this message (like the user ignoring the output picker).</summary>
     public string? FailNextConnect { get; set; }
 
+    /// <summary>When set, the next disconnect fails with this message.</summary>
+    public string? FailNextDisconnect { get; set; }
+
+    /// <summary>When set, a disconnect waits for it, as for a tap in the phone's settings.</summary>
+    public TaskCompletionSource? SlowDisconnect { get; set; }
+
     /// <summary>Devices with a Bluetooth address, as Android lists them; the worst-case data has some without one.</summary>
     public IReadOnlyList<PhoneAudioDevice> Devices =>
         [.. _devices.Where(d => !string.IsNullOrEmpty(d.Identity.Details?.Address))
@@ -51,7 +57,21 @@ public sealed class SimulatedPhoneAudio : IPhoneAudioLink
         return Set(address, true);
     }
 
-    public Task<CommandResult> DisconnectAsync(string address, TimeSpan timeout, CancellationToken ct) => Set(address, false);
+    public async Task<CommandResult> DisconnectAsync(string address, TimeSpan timeout, CancellationToken ct)
+    {
+        if (SlowDisconnect is { } slow)
+        {
+            await slow.Task.WaitAsync(ct);
+        }
+
+        if (FailNextDisconnect is { } message)
+        {
+            FailNextDisconnect = null;
+            return CommandResult.Rejected(message);
+        }
+
+        return await Set(address, false);
+    }
 
     private Task<CommandResult> Set(string address, bool connected)
     {

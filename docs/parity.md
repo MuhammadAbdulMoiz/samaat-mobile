@@ -1,6 +1,6 @@
 # Desktop parity
 
-What the phone app has of the desktop app (`external/samaat.io/src/Samaat.App`), page by page. Checked on 2026-11-06, and again for the changes of 2026-12-30, against the desktop's integration branch (then `feature/ui-redesign`, now `dev`) at v1.1.0 (`4932ec7`).
+What the phone app has of the desktop app (`external/samaat.io/src/Samaat.App`), page by page. Checked on 2026-11-06, and again for the changes of 2026-12-30 and 2026-12-31, against the desktop's integration branch (then `feature/ui-redesign`, now `dev`) at v1.1.0 (`4932ec7`).
 
 **Done**: on the phone, with the desktop's wording. **N/A**: doesn't apply to a phone, or Android doesn't allow it. The iPhone app has the same pages; what Apple blocks there is in [IPHONE.md](IPHONE.md). Every desktop page that makes sense on a phone is there; one card is marked "Not yet". Ported desktop code (diagnostics, capability wording, multipoint, accent palette) names its source file in a header comment; moving it into shared code is a desktop follow-up.
 
@@ -9,6 +9,9 @@ What the phone app has of the desktop app (`external/samaat.io/src/Samaat.App`),
 | Desktop | Phone | Notes |
 |---|---|---|
 | Device artwork with the battery ring, split pictures per bud and case, "Change look" with colours, your own photo and every model | Done | Same `devices/` pictures and choices; on the phone each level of the menu takes the list's place. |
+| The model turns: drag it, or the turn button | Done | One finger, sideways; up and down still scrolls the page. The button is for a screen reader and for anyone who'd rather not drag. A slow phone keeps the still picture. |
+| A bud that isn't in use stands in the case, and comes out when it connects | Done | By what the earbuds report, with the shared `BudPlacement`. Its place in fewer words: "Right · in the case". |
+| "Connected" under the name opens Disconnect | Done | A sheet from the bottom. Where the phone lets no app end the link, it says where to tap, and on Android opens that page. |
 | Battery tiles: left, right, case, with low and critical in words | Done | |
 | "Overall" tile, renamed "Lowest bud" (owner decision) | Done | The list shows it beside each device: the lowest bud when a bud reports a level, the combined level when that is all there is. |
 | Battery caption naming every piece without a level | Done | Same rule (the phone's `BatterySummary`). |
@@ -21,7 +24,7 @@ What the phone app has of the desktop app (`external/samaat.io/src/Samaat.App`),
 
 | Desktop | Phone | Notes |
 |---|---|---|
-| Noise control modes (selector) | Done | |
+| Noise control: a picture of the sound over one row of keys | Done | A new choice is an outline until the earbuds confirm it; one that failed says so, with Try again. The list has the keys without the picture. |
 | Noise cancelling on/off switch for single-mode models | Done | |
 | "Noise control unavailable" with the reason | Done | Was hidden on the phone before. |
 | Noise cancelling strength and ambient sound level sliders | Done | Newest value wins while dragging, as on the desktop. |
@@ -36,7 +39,7 @@ What the phone app has of the desktop app (`external/samaat.io/src/Samaat.App`),
 
 | Desktop | Phone | Notes |
 |---|---|---|
-| This computer: connect, disconnect, Bluetooth settings | Done | "This phone": Connect / Disconnect, and Bluetooth settings from the empty state and banner. Android may ask for one tap in its output picker. |
+| This computer: connect, disconnect, Bluetooth settings | Done | "Connected" on the device page opens Disconnect, and Connect takes its place afterwards; a swipe on the list does either. Also Bluetooth settings from the empty state and banner. Android may ask for one tap in its output picker. |
 | Your phone: pair, move the earbuds, bring them back, with the picture of where they are | Done | The phone's mirror: Computer tab (pair by code) and "Move to computer" / "Bring to this phone" on the device page. |
 | Devices: multipoint switch and the hosts the earbuds report | Done | Device page, "Devices" panel: switch, hosts with this phone marked, Switch / Disconnect; off while disconnected. |
 | "How links work" explainer | Done | Closed by default, as on the desktop. |

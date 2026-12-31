@@ -148,8 +148,8 @@ public sealed class RoundTwoTests : IAsyncLifetime
         await buds.NoiseModes[0].SelectCommand.ExecuteAsync(null);
         Pump();
 
-        Assert.NotNull(buds.ErrorText);
-        Assert.Contains(buds.ErrorText, Shown<TextBlock>(card).Select(t => t.Text));
+        Assert.NotNull(buds.CardErrorText);
+        Assert.Contains(buds.CardErrorText, Shown<TextBlock>(card).Select(t => t.Text));
         Assert.True(buds.NoiseModes[^1].IsSelected);
     }
 

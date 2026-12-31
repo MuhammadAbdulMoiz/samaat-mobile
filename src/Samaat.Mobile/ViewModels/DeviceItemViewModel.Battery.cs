@@ -103,6 +103,7 @@ public sealed partial class DeviceItemViewModel
             Battery.Add(cell);
         }
 
+        PlaceBuds();
         ApplyLook();
 
         SummaryLabel = summary.Label;

@@ -1,6 +1,7 @@
 using Avalonia.Media.Imaging;
 using Samaat.Core.Battery;
 using Samaat.UI.Controls;
+using Samaat.UI.Solids;
 
 namespace Samaat.Mobile.ViewModels;
 
@@ -70,7 +71,8 @@ public sealed class PieceFigureViewModel
 {
     /// <param name="cell">The battery figure for this piece, or null when the device doesn't report it.</param>
     /// <param name="photo">The model's own photo of the piece; without one Samaat draws it.</param>
-    public PieceFigureViewModel(BatteryComponent component, BatteryCellViewModel? cell, Bitmap? photo = null)
+    /// <param name="solid">How the model makes this piece, for turning it; null while the picture is all there is.</param>
+    public PieceFigureViewModel(BatteryComponent component, BatteryCellViewModel? cell, Bitmap? photo = null, SolidPiece? solid = null)
     {
         Piece = component switch
         {
@@ -85,6 +87,7 @@ public sealed class PieceFigureViewModel
             _ => "Case",
         };
         Photo = photo;
+        Solid = solid;
         HasLevel = cell?.HasLevel == true;
         Percent = cell?.Percent ?? 0;
         Value = cell?.Value ?? "–";
@@ -99,6 +102,8 @@ public sealed class PieceFigureViewModel
     public BudPiece Piece { get; }
 
     public Bitmap? Photo { get; }
+
+    public SolidPiece? Solid { get; }
 
     public bool IsDrawn => Photo is null;
 

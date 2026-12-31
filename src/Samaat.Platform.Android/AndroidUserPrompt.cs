@@ -34,7 +34,7 @@ public sealed class AndroidUserPrompt(Context context, Func<Activity?> foregroun
             activity.RunOnUiThread(() => activity.StartActivity(BluetoothSettingsIntent()));
         }
 
-        Notify($"Disconnect {deviceName} here", "Tap, then disconnect your earbuds so the computer can take them.", BluetoothSettingsIntent());
+        Notify($"Disconnect {deviceName} here", "Tap, then choose your earbuds in Bluetooth settings and disconnect them.", BluetoothSettingsIntent());
     }
 
     public void Dismiss() => (_context.GetSystemService(Context.NotificationService) as NotificationManager)?.Cancel(NotificationId);

@@ -21,6 +21,7 @@ using Samaat.Mobile.Simulation;
 using Samaat.Mobile.ViewModels;
 using Samaat.Mobile.Views;
 using Samaat.Simulator;
+using Samaat.UI.Controls;
 
 namespace Samaat.Mobile.Tests;
 
@@ -494,19 +495,34 @@ public sealed class MobileTests : IAsyncLifetime
                 }
 
                 Assert.NotNull(frame);
+                using var picture = frame; // the picture has to outlive the saving: that happens outside .NET's sight
                 if (directory is not null)
                 {
                     Directory.CreateDirectory(directory);
-                    frame!.Save(Path.Combine(directory, $"mobile-{name}{suffix}.png"));
+                    picture.Save(Path.Combine(directory, $"mobile-{name}{suffix}.png"));
                 }
             }
 
             Application.Current!.RequestedThemeVariant = ThemeVariant.Dark;
         }
 
+        // The model is built behind the page, and is on show once the turn button is.
+        async Task TurnsAsync(DeviceItemViewModel device)
+        {
+            await device.PendingModel;
+            Dispatcher.UIThread.RunJobs();
+            if (device.CasePiece?.Solid is null)
+            {
+                return; // a computer too slow for it keeps the picture, as a slow phone does
+            }
+
+            await UntilAsync(() => _window.GetVisualDescendants().OfType<Turntable>().Any(t => t.CanTurn), "the 3D model");
+            await Task.Delay(400); // it fades in over the picture
+        }
+
+        await _runtime.Registry.RefreshAsync();
+        PhoneBuds.SetConnected(false); // from the start, so they're in their case without waiting for it
         await StartAsync();
-        PhoneBuds.SetConnected(false);
-        Dispatcher.UIThread.RunJobs();
         Capture("devices");
 
         _viewModel.ShowComputerCommand.Execute(null);
@@ -526,6 +542,7 @@ public sealed class MobileTests : IAsyncLifetime
         var buds = _viewModel.Devices.Single(d => d.Name == "Simulated Buds Pro");
         _viewModel.OpenCommand.Execute(buds);
         await UntilAsync(() => buds.CanBringHere, "Bring to this phone");
+        await TurnsAsync(buds);
         Capture("device");
 
         await buds.BringHereCommand.ExecuteAsync(null);
@@ -539,7 +556,11 @@ public sealed class MobileTests : IAsyncLifetime
 
         // The desktop's artwork: a model with part photos, and a headset photo in the ring.
         LookTests.Pick(buds, "Another model", "Audionic", "Audionic ParadoX-E");
+        await TurnsAsync(buds);
         Capture("device-artwork");
+        buds.OpenLinkSheetCommand.Execute(null);
+        Capture("device-disconnect");
+        buds.CloseLinkSheet();
         var headset = _viewModel.Devices.Single(d => d.Name == "Simulated Headset");
         LookTests.Pick(headset, "Another model", "Microsoft", "Microsoft Modern Wireless Headset");
         _viewModel.OpenCommand.Execute(headset);
