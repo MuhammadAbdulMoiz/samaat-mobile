@@ -20,6 +20,11 @@ public sealed class ModelSpeed(Func<SolidPiece, Task<TimeSpan?>>? measure = null
     /// <summary>A piece's width on a phone is 300 pixels or so, and a moving one may be drawn with 0.6 of them.</summary>
     private const int Across = 180;
 
+    /// <summary>About as long as a page takes to open.</summary>
+    private static readonly TimeSpan WarmUp = TimeSpan.FromMilliseconds(500);
+
+    private const int Last = 5;
+
     private readonly Func<SolidPiece, Task<TimeSpan?>> _measure = measure ?? MeasureAsync;
     private readonly SemaphoreSlim _once = new(1, 1);
     private bool? _fast;
@@ -59,16 +64,29 @@ public sealed class ModelSpeed(Func<SolidPiece, Task<TimeSpan?>>? measure = null
         {
             var (width, height, _, _) = painter.Canvas(Across);
             var pixels = new uint[width * height];
-            var best = TimeSpan.MaxValue;
-            for (var i = 0; i < 4; i++) // the first ones also get the code ready
+            return Settled(i =>
             {
                 var from = Stopwatch.GetTimestamp();
                 painter.Paint(pixels, Across, 20 * i, 2);
-                var took = Stopwatch.GetElapsedTime(from);
-                best = took < best ? took : best;
-            }
-
-            return best;
+                return Stopwatch.GetElapsedTime(from);
+            });
         }).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// How long a drawing takes once it has got going. The first ones are slower than any turn will be: the page is still
+    /// opening, the code runs for the first time and the phone's processor is only waking up. So it draws for a moment and
+    /// goes by the middle one of the last few, which neither a lucky drawing nor an interrupted one moves.
+    /// </summary>
+    internal static TimeSpan Settled(Func<int, TimeSpan> draw)
+    {
+        var (took, spent) = (new List<TimeSpan>(), TimeSpan.Zero);
+        while (took.Count < Last || (spent < WarmUp && took.Count < 100))
+        {
+            took.Add(draw(took.Count));
+            spent += took[^1];
+        }
+
+        return took[^Last..].Order().ElementAt(Last / 2);
     }
 }
