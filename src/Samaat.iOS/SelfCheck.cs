@@ -141,8 +141,8 @@ internal static class SelfCheck
             var entry = BuiltInDrivers.CreateRegistry(IosHost.Devices).Resolve(new DeviceSignals("ParadoX-E", VendorId: 0x05D6, ProductId: 0x000A));
             var profile = DeviceProfileDb.Load(IosHost.Devices).Match(new Core.Devices.DeviceIdentity("x", "ParadoX-E",
                 Details: new Core.Devices.DeviceDetails { VendorId = 0x05D6, ProductId = 0x000A }));
-            var photos = Directory.GetFiles(IosHost.Devices, "*.png", SearchOption.AllDirectories);
-            using var bitmap = new Avalonia.Media.Imaging.Bitmap(photos.First(p => p.EndsWith("paradox-e.png", StringComparison.Ordinal)));
+            var photos = Directory.GetFiles(IosHost.Devices, "*.webp", SearchOption.AllDirectories);
+            using var bitmap = new Avalonia.Media.Imaging.Bitmap(photos.First(p => p.EndsWith("paradox-e.webp", StringComparison.Ordinal)));
             return entry.Kind == DriverResolutionKind.Driver && profile is not null && bitmap.PixelSize.Width > 0
                 ? Task.FromResult($"{entry.Description}; {photos.Length} photos")
                 : throw new InvalidOperationException($"{entry.Kind}, profile {profile?.Id}");
