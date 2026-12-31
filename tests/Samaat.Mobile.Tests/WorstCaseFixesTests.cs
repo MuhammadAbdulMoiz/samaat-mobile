@@ -13,7 +13,7 @@ using Samaat.Simulator;
 namespace Samaat.Mobile.Tests;
 
 /// <summary>What the worst-case renders broke on the phone, each pinned by a test (break-ui: report, then fix).</summary>
-public sealed class WorstCaseFixesTests : IAsyncDisposable
+public sealed class WorstCaseFixesTests : IAsyncLifetime
 {
     private readonly MobileRuntime _runtime = SimulatedMobile.Create(scenario: SimulatorScenario.WorstCase);
     private readonly MainViewModel _viewModel;
@@ -117,7 +117,9 @@ public sealed class WorstCaseFixesTests : IAsyncDisposable
         window.Close();
     }
 
-    public async ValueTask DisposeAsync()
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    public async Task DisposeAsync()
     {
         _viewModel.Dispose();
         await _runtime.DisposeAsync();

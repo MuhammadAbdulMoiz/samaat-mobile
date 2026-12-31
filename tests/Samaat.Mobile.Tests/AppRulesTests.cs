@@ -19,7 +19,7 @@ using Samaat.UI.Controls;
 namespace Samaat.Mobile.Tests;
 
 /// <summary>What the app rule book asked of the phone (samaat.io's docs/design/app-rules.md): help, swipes, a card that grows, an outline while looking.</summary>
-public sealed class AppRulesTests : IAsyncDisposable
+public sealed class AppRulesTests : IAsyncLifetime
 {
     private readonly MobileRuntime _runtime = SimulatedMobile.Create();
     private readonly MainViewModel _viewModel;
@@ -297,7 +297,9 @@ public sealed class AppRulesTests : IAsyncDisposable
         Assert.True(AssetLoader.Exists(new Uri("avares://Samaat.UI/Legal/LICENSE.txt")));
     }
 
-    public async ValueTask DisposeAsync()
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    public async Task DisposeAsync()
     {
         _window.Close();
         _viewModel.Dispose();

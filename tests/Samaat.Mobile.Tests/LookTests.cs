@@ -16,7 +16,7 @@ using Samaat.UI.Controls;
 namespace Samaat.Mobile.Tests;
 
 /// <summary>"Change look" on the phone: one list at a time, colours, and a picture of one's own.</summary>
-public sealed class LookTests : IAsyncDisposable
+public sealed class LookTests : IAsyncLifetime
 {
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "samaat-tests-" + Guid.NewGuid().ToString("N"));
     private readonly MobileRuntime _runtime;
@@ -33,7 +33,9 @@ public sealed class LookTests : IAsyncDisposable
         _window.Show();
     }
 
-    public async ValueTask DisposeAsync()
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    public async Task DisposeAsync()
     {
         _window.Close();
         _viewModel.Dispose();

@@ -72,7 +72,7 @@ internal sealed class FakeRadio(ConcurrentDictionary<string, Action<BluetoothCon
 }
 
 /// <summary>The phone app with a computer it shares no network with: pairing, moving and what the screens say.</summary>
-public sealed class BluetoothLinkTests : IAsyncDisposable
+public sealed class BluetoothLinkTests : IAsyncLifetime
 {
     private const string BudsPro = "02:00:5E:10:00:01";
     private const string ComputerRadio = "10:00:00:00:00:01";
@@ -178,7 +178,9 @@ public sealed class BluetoothLinkTests : IAsyncDisposable
         Assert.False(buds.CanSendToComputer || buds.CanBringHere);
     }
 
-    public async ValueTask DisposeAsync()
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    public async Task DisposeAsync()
     {
         _window.Close();
         _viewModel.Dispose();
