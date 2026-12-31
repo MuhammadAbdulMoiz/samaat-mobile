@@ -7,7 +7,7 @@ namespace Samaat.Mobile.Tests.Apple;
 
 public sealed class AppleAudioTests : IDisposable
 {
-    private const string Address = "30:5F:27:7C:71:7E";
+    private const string Address = "AA:BB:CC:DD:EE:01";
     private static readonly RouteOutput Paradox = new(Address + "-tacl", "ParadoX-E");
     private static readonly TimeSpan Short = TimeSpan.FromMilliseconds(80);
     private static readonly TimeSpan Long = TimeSpan.FromSeconds(10);
@@ -20,12 +20,12 @@ public sealed class AppleAudioTests : IDisposable
     private AppleAudioLink Link(KnownEarbuds? known = null) => new(_route, _radio, _prompt, known ?? new KnownEarbuds(null));
 
     [Theory]
-    [InlineData("30:5F:27:7C:71:7E-tacl", Address)]
-    [InlineData("30:5f:27:7c:71:7e-tsco", Address)]
-    [InlineData("30-5F-27-7C-71-7E", Address)]
+    [InlineData("AA:BB:CC:DD:EE:01-tacl", Address)]
+    [InlineData("aa:bb:cc:dd:ee:01-tsco", Address)]
+    [InlineData("AA-BB-CC-DD-EE-01", Address)]
     [InlineData("Speaker", null)]
-    [InlineData("30:5F:27:7C:71", null)]
-    [InlineData("30:5F:27:7C:71:7E9", null)]
+    [InlineData("AA:BB:CC:DD:EE", null)]
+    [InlineData("AA:BB:CC:DD:EE:019", null)]
     [InlineData("", null)]
     [InlineData(null, null)]
     public void TheAddress_ComesOnlyFromAUidThatIsOne(string? uid, string? address) => Assert.Equal(address, RouteAddress.Parse(uid));
@@ -99,7 +99,7 @@ public sealed class AppleAudioTests : IDisposable
         _route.Play();
         _prompt.Person = () => Task.Run(() => _route.Play(Paradox));
 
-        var result = await link.ConnectAsync("305F277C717E", Long, CancellationToken.None);
+        var result = await link.ConnectAsync("AABBCCDDEE01", Long, CancellationToken.None);
 
         Assert.Equal(CommandStatus.Confirmed, result.Status);
         Assert.Equal(["connect ParadoX-E"], _prompt.Asked);

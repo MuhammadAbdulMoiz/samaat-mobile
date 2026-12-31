@@ -4,7 +4,7 @@ namespace Samaat.Platform.Apple;
 
 /// <summary>
 /// The earbuds' Bluetooth address from an audio output's UID. iOS builds the UID of a Bluetooth output from the address
-/// ("30:5F:27:7C:71:7E-tacl"). Apple doesn't document the format, so a UID that doesn't look like that gives no address:
+/// ("AA:BB:CC:DD:EE:01-tacl"). Apple doesn't document the format, so a UID that doesn't look like that gives no address:
 /// the earbuds still show, but can't be matched with the computer's.
 /// </summary>
 public static partial class RouteAddress

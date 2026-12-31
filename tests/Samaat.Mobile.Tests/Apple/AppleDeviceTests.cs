@@ -20,7 +20,7 @@ namespace Samaat.Mobile.Tests.Apple;
 /// <summary>The iPhone's device list over the shipped drivers and catalog, with fakes only where Apple's frameworks would be.</summary>
 public sealed class AppleDeviceTests : IAsyncLifetime
 {
-    private const string Address = "30:5F:27:7C:71:7E";
+    private const string Address = "AA:BB:CC:DD:EE:01";
     private static readonly RouteOutput Paradox = new(Address + "-tacl", "ParadoX-E");
     private static readonly Guid Jieli = BluetoothUuid.FromShort(0xAE00);
     private static readonly string Devices = Path.Combine(AppContext.BaseDirectory, "devices");
@@ -247,7 +247,7 @@ public sealed class AppleDeviceTests : IAsyncLifetime
     [Fact]
     public void TheEarbudsOwnAddress_BeatsAName()
     {
-        var right = Heard("Something else", -90, data: [0xD6, 0x05, 0x7E, 0x71, 0x7C, 0x27, 0x5F, 0x30, 0x64]);
+        var right = Heard("Something else", -90, data: [0xD6, 0x05, 0x01, 0xEE, 0xDD, 0xCC, 0xBB, 0xAA, 0x64]);
 
         Assert.Same(right, BleMatcher.Pick("ParadoX-E", Address, [Heard("ParadoX-E", -30), right]));
     }
