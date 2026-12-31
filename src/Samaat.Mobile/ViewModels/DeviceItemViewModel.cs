@@ -75,6 +75,7 @@ public sealed partial class DeviceItemViewModel : ObservableObject, IDisposable
         RefreshBattery();
         RefreshNoise();
         RefreshEq();
+        _seenBefore = true;
     }
 
     public IEarbudDevice Device { get; }
@@ -189,6 +190,7 @@ public sealed partial class DeviceItemViewModel : ObservableObject, IDisposable
 
     public void Dispose()
     {
+        _justConnected?.Dispose();
         ArtworkImage?.Dispose();
         foreach (var bitmap in _partBitmaps)
         {

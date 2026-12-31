@@ -42,8 +42,8 @@ internal static class AndroidHost
             MobileLog.Written += line => global::Android.Util.Log.Warn("Samaat", line);
             var prompt = new AndroidUserPrompt(app, () => Foreground, Resource.Drawable.icon);
             _audio = new AndroidPhoneAudio(app, prompt);
-            // The same devices/ folder as the desktop: driver catalog, model profiles and artwork photos.
-            var devices = ExtractDevices(app);
+            // The same devices/ folder as the desktop: driver catalog, model profiles and pictures.
+            var (devices, pictures) = ExtractDevices(app);
             // Every shipped driver (Jieli, Fast Pair, Bose) from the one list the desktop app and CLI use too.
             var registry = BuiltInDrivers.CreateRegistry(devices);
             var store = new PeerStore(Path.Combine(app.FilesDir!.AbsolutePath, "computers.json"));
@@ -54,28 +54,54 @@ internal static class AndroidHost
                 PhoneName(app),
                 new AndroidBeaconListener(app),
                 new AndroidMobilePlatform(app, _audio),
-                profiles: DeviceProfileDb.Load(devices),
+                profiles: DeviceProfileDb.Load(devices, pictures.Contains),
                 settings: new SettingsStore(Path.Combine(app.FilesDir!.AbsolutePath, "settings.json")),
                 notifier: new AndroidNotifier(app, Resource.Drawable.icon),
-                bluetooth: new AndroidBluetoothLink(app, _audio));
+                bluetooth: new AndroidBluetoothLink(app, _audio))
+            {
+                // A bitmap reads back and forth in its file, which a packed one can't
+                OpenPicture = path =>
+                {
+                    if (!pictures.Contains(path))
+                    {
+                        return File.OpenRead(path); // the person's own picture
+                    }
+
+                    using var asset = app.Assets!.Open("devices" + path[devices.Length..]);
+                    var copy = new MemoryStream();
+                    asset.CopyTo(copy);
+                    copy.Position = 0;
+                    return copy;
+                },
+            };
             return _runtime;
         }
     }
 
     /// <summary>
-    /// Copies the devices/ assets (JSON and photos) into app storage, so the desktop's file-based loaders and image paths
-    /// work unchanged. Rewritten on every start: it's small, and an update brings new models.
+    /// Copies the JSON of the devices/ assets into app storage, so the desktop's file-based loaders work unchanged. It's
+    /// rewritten on every start: it's small, and an update brings new models. The pictures are over two thousand files, so
+    /// they stay packed and are read from there when one is shown; <c>Pictures</c> holds the paths they would have.
     /// </summary>
-    private static string ExtractDevices(Context context)
+    private static (string Root, HashSet<string> Pictures) ExtractDevices(Context context)
     {
         var root = Path.Combine(context.FilesDir!.AbsolutePath, "devices");
+        var pictures = new HashSet<string>(StringComparer.Ordinal);
         void Copy(string assetPath, string target)
         {
             foreach (var name in context.Assets?.List(assetPath) ?? [])
             {
                 var child = $"{assetPath}/{name}";
                 var destination = Path.Combine(target, name);
-                if (name.EndsWith(".json", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
+                if (name.EndsWith(".png", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".webp", StringComparison.OrdinalIgnoreCase))
+                {
+                    pictures.Add(destination);
+                    if (File.Exists(destination))
+                    {
+                        File.Delete(destination); // earlier versions copied them out
+                    }
+                }
+                else if (name.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
                 {
                     Directory.CreateDirectory(target);
                     using var input = context.Assets!.Open(child);
@@ -99,7 +125,7 @@ internal static class AndroidHost
             MobileLog.Error("Extracting the devices/ assets", ex);
         }
 
-        return root;
+        return (root, pictures);
     }
 
     /// <summary>The name the user gave the phone, as the computer will show it.</summary>

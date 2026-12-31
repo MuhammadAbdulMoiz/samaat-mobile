@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -64,15 +65,130 @@ public sealed partial class DeviceItemViewModel
 
     public PieceFigureViewModel? CasePiece => Pieces.Count > 2 ? Pieces[2] : null;
 
-    /// <summary>"Change look": Automatic, the two "?" looks, then every model with a photo.</summary>
-    [ObservableProperty]
-    public partial IReadOnlyList<LookOptionViewModel> LookOptions { get; set; } = [];
+    /// <summary>
+    /// The "Change look" menu (<see cref="ArtworkLook.Menu"/>), one level at a time: a group takes the list's place with a way
+    /// back on top, since a menu beside a menu doesn't fit a phone.
+    /// </summary>
+    public ObservableCollection<LookOptionViewModel> LookOptions { get; } = [];
+
+    private IReadOnlyList<LookEntry> _lookMenu = [];
+    private (string Key, bool HasOwn)? _lookMenuFor;
+
+    /// <summary>
+    /// Set by the view. A tapped line has to stay in the menu until the menu has closed around it, so a new look's list waits
+    /// for that; and the menu starts at its first list the next time.
+    /// </summary>
+    public bool IsLookMenuOpen
+    {
+        get;
+        set
+        {
+            field = value;
+            if (!value)
+            {
+                ShowLooks([]);
+            }
+        }
+    }
+
+    private void ShowLooks(IReadOnlyList<LookEntry> path)
+    {
+        IReadOnlyList<LookEntry> level = path.Count == 0 ? _lookMenu : path[^1].Entries!;
+        LookOptions.Clear(); // the same list, filled anew: an open menu doesn't take another one
+        if (path.Count > 0)
+        {
+            LookOptions.Add(new LookOptionViewModel(new LookEntry(null, path[^1].Label, false), () => ShowLooks([.. path.SkipLast(1)])) { IsBack = true });
+        }
+
+        foreach (var entry in level)
+        {
+            LookOptions.Add(new LookOptionViewModel(entry, entry.Entries is null ? () => ChangeLook(entry.Key!) : () => ShowLooks([.. path, entry])));
+        }
+    }
+
+    private string? OwnPicture => _runtime.Pictures?.Find(Device.Identity.Id);
+
+    /// <summary>Takes in a picture the person picks: a small copy is kept on this phone, the file itself isn't touched.</summary>
+    public async Task ChooseOwnPictureAsync()
+    {
+        if (_runtime is not { Pictures: { } pictures, PickPicture: { } pick })
+        {
+            return;
+        }
+
+        try
+        {
+            await using var file = await pick();
+            if (file is null)
+            {
+                return;
+            }
+
+            var (picture, problem) = await Task.Run(() => (UI.OwnPicture.Read(file, out var p), p));
+            if (picture is null)
+            {
+                _onMessage(problem!);
+                return;
+            }
+
+            pictures.Save(Device.Identity.Id, picture);
+        }
+        catch (Exception ex) // the phone's picker and file providers fail in their own ways
+        {
+            MobileLog.Error("Taking in the chosen picture", ex);
+            _onMessage("Samaat couldn't open or keep that picture. Try another file.");
+            return;
+        }
+
+        _look = null; // the file has the same name as the one before it
+        ChangeLook(ArtworkLook.Own);
+    }
 
     private void ChangeLook(string key)
     {
+        switch (key)
+        {
+            case ArtworkLook.ChooseOwn:
+                ChooseOwnPictureAsync().Observe("Choosing a picture");
+                return;
+            case ArtworkLook.RemoveOwn:
+                try
+                {
+                    _runtime.Pictures?.Remove(Device.Identity.Id);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    MobileLog.Error("Removing the chosen picture", ex);
+                    _onMessage("Samaat couldn't remove that picture. Try again.");
+                    return;
+                }
+
+                key = _lookChoice is null or ArtworkLook.Own ? ArtworkLook.Automatic : _lookChoice;
+                break;
+        }
+
         _lookChoice = key == ArtworkLook.Automatic ? null : key;
         _runtime.Looks.Set(Device.Identity.Id, _lookChoice);
         ApplyLook();
+    }
+
+    /// <summary>True for a moment after the earbuds connect: the pieces come out of their case (Styles/Hero.axaml).</summary>
+    [ObservableProperty]
+    public partial bool HasJustConnected { get; set; }
+
+    private static readonly TimeSpan JustConnectedFor = TimeSpan.FromSeconds(1.5);
+    private readonly bool _seenBefore;
+    private ITimer? _justConnected;
+
+    partial void OnIsConnectedChanged(bool value)
+    {
+        _justConnected?.Dispose();
+        _justConnected = null;
+        HasJustConnected = value && _seenBefore; // connected when Samaat started is not news
+        if (HasJustConnected)
+        {
+            _justConnected = _runtime.Time.CreateTimer(_ => _post(() => HasJustConnected = false), null, JustConnectedFor, Timeout.InfiniteTimeSpan);
+        }
     }
 
     private bool ReportsBuds => _battery?.Current is { } state
@@ -81,16 +197,17 @@ public sealed partial class DeviceItemViewModel
     private void ApplyLook()
     {
         var profiles = _runtime.Profiles.Profiles;
-        var look = ArtworkLook.Resolve(_lookChoice, _profile, profiles, ReportsBuds);
+        var own = OwnPicture;
+        var look = ArtworkLook.Resolve(_lookChoice, _profile, profiles, ReportsBuds, own);
         List<Bitmap> retired = [];
         if (!Equals(look, _look))
         {
             _look = look;
             var oldImage = ArtworkImage;
             var oldParts = _partBitmaps;
-            ArtworkImage = Load(look.Profile?.Image);
+            ArtworkImage = Load(look.Image);
             Tone = UI.Controls.StageTone.Of(ArtworkImage);
-            if (look.Profile is not null && ArtworkImage is null)
+            if (look.Image is not null && ArtworkImage is null)
             {
                 look = _look = new ResolvedLook(ReportsBuds ? LookKind.UnknownPieces : LookKind.UnknownSingle); // no photo to show
             }
@@ -125,26 +242,29 @@ public sealed partial class DeviceItemViewModel
             retired.ForEach(b => b.Dispose()); // after the pieces moved on to the new photos
         }
 
-        var key = ArtworkLook.MenuKey(_lookChoice, profiles);
-        if (LookOptions.Count == 0 || LookOptions.Single(o => o.IsSelected).Key != key)
+        var menu = (ArtworkLook.MenuKey(_lookChoice, profiles, own is not null), own is not null);
+        if (_lookMenuFor != menu)
         {
-            LookOptionViewModel Option(string k, string label) => new(k, label, k == key, new RelayCommand(() => ChangeLook(k)));
-            LookOptions =
-            [
-                Option(ArtworkLook.Automatic, "Automatic"),
-                Option(ArtworkLook.UnknownSingle, "Unknown · single"),
-                Option(ArtworkLook.UnknownPieces, "Unknown · separate pieces"),
-                .. profiles.Where(p => p.Image is not null).OrderBy(p => p.DisplayName, StringComparer.CurrentCultureIgnoreCase)
-                    .Select(p => Option(p.Id, p.DisplayName)),
-            ];
+            _lookMenuFor = menu;
+            _lookMenu = ArtworkLook.Menu(_lookChoice, _profile, profiles, own is not null);
+            if (!IsLookMenuOpen)
+            {
+                ShowLooks([]);
+            }
         }
     }
 
-    private static Bitmap? Load(string? path)
+    private Bitmap? Load(string? path)
     {
         try
         {
-            return path is null ? null : new Bitmap(path);
+            if (path is null)
+            {
+                return null;
+            }
+
+            using var file = _runtime.OpenPicture(path);
+            return new Bitmap(file);
         }
         catch (Exception ex)
         {
@@ -154,9 +274,31 @@ public sealed partial class DeviceItemViewModel
     }
 }
 
-/// <summary>One entry of the "Change look" menu; <see cref="Key"/> is "auto", "unknown.single", "unknown.pieces" or a profile id.</summary>
-public sealed record LookOptionViewModel(string Key, string Label, bool IsSelected, System.Windows.Input.ICommand Select)
+/// <summary>One line of the "Change look" menu and what a tap does; a group and the way back keep the menu open.</summary>
+public sealed class LookOptionViewModel(LookEntry entry, Action pick)
 {
-    public string AccessibleName => IsSelected ? $"{Label}, current look" : Label;
-}
+    public string Label => entry.Label;
 
+    public bool IsSelected => entry.IsSelected;
+
+    public System.Windows.Input.ICommand Select { get; } = new RelayCommand(pick);
+
+    public bool IsBack { get; init; }
+
+    public bool IsGroup => entry.Entries is not null;
+
+    public bool KeepsOpen => IsBack || IsGroup;
+
+    /// <summary>The dot before a colour's name; null for everything else.</summary>
+    public Avalonia.Media.IBrush? Swatch { get; } =
+        Avalonia.Media.Color.TryParse(entry.Swatch, out var colour) ? new Avalonia.Media.Immutable.ImmutableSolidColorBrush(colour) : null;
+
+    public bool HasSwatch => Swatch is not null;
+
+    /// <summary>The tick of an entry without a dot; a colour's dot gets a ring instead.</summary>
+    public bool ShowsTick => IsSelected && !HasSwatch;
+
+    public bool ShowsRing => IsSelected && HasSwatch;
+
+    public string AccessibleName => IsBack ? $"Back from {Label}" : !IsSelected ? Label : IsGroup ? $"{Label}, holds the current look" : $"{Label}, current look";
+}

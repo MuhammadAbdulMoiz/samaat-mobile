@@ -27,6 +27,7 @@
     <!-- The desktop's device catalog, profiles and artwork photos, at devices/ in the app. -->
     <BundleResource Include="$(SamaatShared)devices\**\*.json" Link="devices\%(RecursiveDir)%(Filename)%(Extension)" />
     <BundleResource Include="$(SamaatShared)devices\**\*.png" Link="devices\%(RecursiveDir)%(Filename)%(Extension)" />
+    <BundleResource Include="$(SamaatShared)devices\**\*.webp" Exclude="$(SamaatShared)devices\**\*-source.webp" Link="devices\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia.iOS" VersionOverride="$(AvaloniaVersion)" />

@@ -8,6 +8,7 @@
     <!-- The desktop's device profiles and artwork photos, for the simulator and tests (Android ships them as assets). -->
     <Content Include="$(SamaatShared)devices\**\*.json" LinkBase="devices" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="$(SamaatShared)devices\**\*.png" LinkBase="devices" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="$(SamaatShared)devices\**\*.webp" Exclude="$(SamaatShared)devices\**\*-source.webp" LinkBase="devices" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia" />

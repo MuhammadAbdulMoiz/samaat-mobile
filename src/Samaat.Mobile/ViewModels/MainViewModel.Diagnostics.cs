@@ -13,6 +13,9 @@ public sealed partial class MainViewModel
     [NotifyPropertyChangedFor(nameof(ShowDevice), nameof(ShowDiagnostics), nameof(Title), nameof(CanGoBack))]
     public partial DeviceInfoViewModel? Diagnostics { get; set; }
 
+    /// <summary>Asks for a picture; set by the view, which knows the phone's picker.</summary>
+    public Func<Task<Stream?>>? PickPicture { set => _runtime.PickPicture = value; }
+
     /// <summary>Puts text on the clipboard; the main view supplies the platform's. Fails until a view is attached.</summary>
     public Func<string, Task> CopyToClipboard { get; set; } = _ => Task.FromException(new InvalidOperationException("No clipboard is available."));
 

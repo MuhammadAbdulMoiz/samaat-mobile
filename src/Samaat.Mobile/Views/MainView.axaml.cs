@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Platform;
 using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Samaat.Mobile.ViewModels;
@@ -105,6 +106,7 @@ public partial class MainView : UserControl
             if (DataContext is MainViewModel viewModel)
             {
                 viewModel.CopyToClipboard = CopyAsync;
+                viewModel.PickPicture = PickPictureAsync;
             }
 
 
@@ -124,6 +126,22 @@ public partial class MainView : UserControl
         _topLevel?.Clipboard is { } clipboard
             ? clipboard.SetTextAsync(text)
             : Task.FromException(new InvalidOperationException("This phone gave no clipboard to copy to."));
+
+    private async Task<Stream?> PickPictureAsync()
+    {
+        if (_topLevel is null)
+        {
+            return null;
+        }
+
+        // Every picture, not only those Samaat can read: a greyed-out photo gives no reason, a message does.
+        var files = await _topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Choose a picture of your earbuds",
+            FileTypeFilter = [FilePickerFileTypes.ImageAll],
+        });
+        return files.Count == 0 ? null : await files[0].OpenReadAsync();
+    }
 
     private void OnSafeAreaChanged(object? sender, SafeAreaChangedArgs e) => ApplySafeArea(e.SafeAreaPadding);
 

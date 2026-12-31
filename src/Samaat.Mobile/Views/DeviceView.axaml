@@ -23,17 +23,34 @@
           <Button Classes="icon stageKey" AutomationProperties.Name="Change look">
             <PathIcon Data="{StaticResource Icon.Palette}" />
             <Button.Flyout>
-              <MenuFlyout Placement="BottomEdgeAlignedRight" ItemsSource="{Binding LookOptions}">
+              <MenuFlyout Placement="BottomEdgeAlignedRight" ItemsSource="{Binding LookOptions}" Opened="OnLooksOpened" Closed="OnLooksClosed">
                 <MenuFlyout.ItemContainerTheme>
                   <ControlTheme x:DataType="vm:LookOptionViewModel" TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
-                    <Setter Property="Header" Value="{Binding Label}" />
+                    <Setter Property="Header" Value="{Binding}" />
+                    <Setter Property="HeaderTemplate">
+                      <DataTemplate x:DataType="vm:LookOptionViewModel">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                          <TextBlock Text="{Binding Label}" />
+                          <PathIcon Grid.Column="1" Data="{StaticResource Icon.ChevronRight}" Width="14" Height="14" Foreground="{DynamicResource Samaat.Muted}"
+                                    IsVisible="{Binding IsGroup}" />
+                        </Grid>
+                      </DataTemplate>
+                    </Setter>
                     <Setter Property="Command" Value="{Binding Select}" />
+                    <Setter Property="StaysOpenOnClick" Value="{Binding KeepsOpen}" />
                     <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
                     <Setter Property="MinHeight" Value="{StaticResource Samaat.Mobile.Size.Touch}" />
                     <Setter Property="Icon">
                       <Template>
-                        <PathIcon Data="{StaticResource Icon.Check}" Width="14" Height="14" Foreground="{DynamicResource Samaat.Text}"
-                                  IsVisible="{Binding IsSelected}" />
+                        <Panel>
+                          <PathIcon Data="{StaticResource Icon.Check}" Width="14" Height="14" Foreground="{DynamicResource Samaat.Text}"
+                                    IsVisible="{Binding ShowsTick}" />
+                          <PathIcon Data="{StaticResource Icon.Back}" Width="16" Height="16" Foreground="{DynamicResource Samaat.Text}"
+                                    IsVisible="{Binding IsBack}" />
+                          <!-- A colour is a dot; the one on show has a ring around it -->
+                          <Ellipse Width="20" Height="20" Stroke="{DynamicResource Samaat.Text}" StrokeThickness="1.5" IsVisible="{Binding ShowsRing}" />
+                          <Ellipse Width="13" Height="13" Fill="{Binding Swatch}" Stroke="{DynamicResource Samaat.Muted}" StrokeThickness="0.75" IsVisible="{Binding HasSwatch}" />
+                        </Panel>
                       </Template>
                     </Setter>
                   </ControlTheme>
@@ -56,8 +73,8 @@
       </Border>
 
       <!-- On a very narrow phone the group shrinks together instead of losing an edge -->
-      <Viewbox StretchDirection="DownOnly" Margin="-12,0">
-        <Panel x:Name="FloorPlan" Width="384">
+      <Viewbox StretchDirection="DownOnly" Margin="-12,0" ClipToBounds="False">
+        <Panel x:Name="FloorPlan" Width="384" Classes.liftOut="{Binding HasJustConnected}">
           <!-- The case at the back, the earbuds in front of it, each in its own ring of light on the same floor -->
           <StackPanel IsVisible="{Binding ShowPieces}" Spacing="8" Margin="0,-16,0,0">
             <Panel Height="236">

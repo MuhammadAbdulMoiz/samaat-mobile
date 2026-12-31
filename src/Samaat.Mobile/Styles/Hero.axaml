@@ -184,6 +184,44 @@
     <Setter Property="HorizontalAlignment" Value="Center" />
     <Setter Property="Margin" Value="0,0,0,40" />
   </Style>
+  <!-- The earbuds have just connected: each rises out of the open case behind and comes to its ring, and its reflection
+       arrives with it, as on the desktop (Samaat.UI, Motion.axaml). 102 is the way from a ring to the case's middle; 26
+       less leaves the two side by side over it. The last frame leaves the opacity out: a piece without a level is paler. -->
+  <Style Selector=":is(UserControl).motion Panel.liftOut Panel.standing.left Image.heroPhoto, :is(UserControl).motion Panel.liftOut Panel.standing.left ui|BudArt">
+    <Style.Animations>
+      <Animation Duration="0:0:0.82" FillMode="Backward">
+        <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0" /><Setter Property="(ui:Motion.Slide)" Value="76" /><Setter Property="(ui:Motion.Rise)" Value="-72" /></KeyFrame>
+        <KeyFrame Cue="42%" KeySpline="0.23,1,0.32,1"><Setter Property="Opacity" Value="1" /><Setter Property="(ui:Motion.Slide)" Value="76" /><Setter Property="(ui:Motion.Rise)" Value="-102" /></KeyFrame>
+        <KeyFrame Cue="100%" KeySpline="0.45,0.05,0.2,1"><Setter Property="(ui:Motion.Slide)" Value="0" /><Setter Property="(ui:Motion.Rise)" Value="0" /></KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+  <Style Selector=":is(UserControl).motion Panel.liftOut Panel.standing.right Image.heroPhoto, :is(UserControl).motion Panel.liftOut Panel.standing.right ui|BudArt">
+    <Style.Animations>
+      <Animation Duration="0:0:0.82" FillMode="Backward">
+        <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0" /><Setter Property="(ui:Motion.Slide)" Value="-76" /><Setter Property="(ui:Motion.Rise)" Value="-72" /></KeyFrame>
+        <KeyFrame Cue="42%" KeySpline="0.23,1,0.32,1"><Setter Property="Opacity" Value="1" /><Setter Property="(ui:Motion.Slide)" Value="-76" /><Setter Property="(ui:Motion.Rise)" Value="-102" /></KeyFrame>
+        <KeyFrame Cue="100%" KeySpline="0.45,0.05,0.2,1"><Setter Property="(ui:Motion.Slide)" Value="0" /><Setter Property="(ui:Motion.Rise)" Value="0" /></KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+  <Style Selector=":is(UserControl).motion Panel.liftOut Panel.standing.left ui|FloorMirror, :is(UserControl).motion Panel.liftOut Panel.standing.right ui|FloorMirror">
+    <Style.Animations>
+      <Animation Duration="0:0:0.82" FillMode="Backward">
+        <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0" /></KeyFrame>
+        <KeyFrame Cue="76%"><Setter Property="Opacity" Value="0" /></KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+  <Style Selector=":is(UserControl).motion Panel.liftOut Panel.standing.whole Image.heroPhoto">
+    <Style.Animations>
+      <Animation Duration="0:0:0.42" FillMode="Backward" Easing="0.23,1,0.32,1">
+        <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0" /><Setter Property="(ui:Motion.Rise)" Value="16" /></KeyFrame>
+        <KeyFrame Cue="100%"><Setter Property="(ui:Motion.Rise)" Value="0" /></KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+
   <!-- Not connected here: the levels are the last ones seen, so their light is only an outline -->
   <Style Selector=":is(Control).away ui|BatteryRing.floor">
     <Setter Property="ValueBrush" Value="{DynamicResource Samaat.Stage.Dim}" />
