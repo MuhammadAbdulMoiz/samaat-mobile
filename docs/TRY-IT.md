@@ -61,9 +61,11 @@ To start over, **Forget** the phone in the desktop's Settings, and **Forget this
 
 1. Pair your earbuds with the phone in Android's Bluetooth settings first (once).
 2. Open Samaat on the phone and allow **Nearby devices** and **notifications**.
-3. Put the phone on the **same Wi-Fi** as the laptop. Guest and office networks often block devices from reaching each other; a home network or the laptop's hotspot works.
+3. Put the phone on the **same Wi-Fi** as the laptop. Guest and office networks often block devices from reaching each other; a home network or the laptop's hotspot works. No shared Wi-Fi? Pair the phone and the laptop in Bluetooth settings, and the laptop shows in Samaat's list as "Over Bluetooth".
 4. Pair: on the desktop, **Settings → Phone → Pair a phone**; on the phone, **Computer → Pair**. Compare the codes.
 5. Move your real earbuds from either side. If Android shows the audio output picker or a notification, tap your earbuds: most Android phones don't let apps connect headphones silently.
+
+6. Without Wi-Fi: once the two have connected on the same Wi-Fi with Bluetooth on, turn the phone's Wi-Fi off and move the earbuds again. Both apps should say **Bluetooth**. Listen for dropouts while music plays.
 
 Please note what happened, using the [hardware checklist](https://github.com/MuhammadAbdulMoiz/samaat.io/blob/dev/docs/plans/2026-11-04-phone-handoff.md#hardware-check-not-doable-in-ci).
 

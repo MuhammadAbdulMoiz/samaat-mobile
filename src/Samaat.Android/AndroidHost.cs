@@ -56,7 +56,8 @@ internal static class AndroidHost
                 new AndroidMobilePlatform(app, _audio),
                 profiles: DeviceProfileDb.Load(devices),
                 settings: new SettingsStore(Path.Combine(app.FilesDir!.AbsolutePath, "settings.json")),
-                notifier: new AndroidNotifier(app, Resource.Drawable.icon));
+                notifier: new AndroidNotifier(app, Resource.Drawable.icon),
+                bluetooth: new AndroidBluetoothLink(app, _audio));
             return _runtime;
         }
     }

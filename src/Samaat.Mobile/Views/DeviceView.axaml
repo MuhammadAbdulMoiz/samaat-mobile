@@ -192,6 +192,7 @@
           <StackPanel Grid.Column="1" Margin="12,0,0,0" Spacing="2" VerticalAlignment="Center">
             <TextBlock Text="{Binding ComputerTitle}" Classes="panelTitle" TextWrapping="Wrap" />
             <TextBlock Text="{Binding ComputerStateText}" Classes="meta" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding ComputerLinkText}" Classes="meta" IsVisible="{Binding IsComputerOnline}" />
           </StackPanel>
         </Grid>
         <!-- Where the earbuds are, and where a move has got to -->
